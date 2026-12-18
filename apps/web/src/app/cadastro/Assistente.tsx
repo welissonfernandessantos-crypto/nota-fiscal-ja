@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ETAPAS_CADASTRO, formatarBRL, formatarCnpj, progressoCadastro, type ConfiguracaoPrecos, type EtapaCadastro } from "@nfj/core";
+import { ETAPAS_CADASTRO, formatarBRL, formatarCnpj, progressoCadastro, type EtapaCadastro } from "@nfj/core";
 import type { EmpresaLinha } from "@/lib/empresas";
 
 const TITULOS: Record<EtapaCadastro, string> = {
@@ -11,7 +11,6 @@ const TITULOS: Record<EtapaCadastro, string> = {
   telefone: "Telefone ou WhatsApp",
   certificado: "Certificado digital (opcional agora)",
   dados_fiscais: "Dados fiscais",
-  cobranca: "Como você quer pagar",
 };
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
@@ -21,7 +20,7 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
   return j as T;
 }
 
-export function Assistente({ empresaInicial, emailLogin, precos }: { empresaInicial: EmpresaLinha | null; emailLogin: string | null; precos: ConfiguracaoPrecos }) {
+export function Assistente({ empresaInicial, emailLogin }: { empresaInicial: EmpresaLinha | null; emailLogin: string | null }) {
   const router = useRouter();
   const [empresa, setEmpresa] = useState<EmpresaLinha | null>(empresaInicial);
   const [sugestaoEmail, setSugestaoEmail] = useState<string | null>(null);
@@ -68,7 +67,6 @@ export function Assistente({ empresaInicial, emailLogin, precos }: { empresaInic
         {etapa === "telefone" && <EtapaTexto rotulo="Telefone ou WhatsApp (opcional)" inicial={empresa?.telefone ?? ""} tipo="tel" ocupado={ocupado} onSalvar={(v) => atualizar({ telefone: v, concluir: "telefone" })} />}
         {etapa === "certificado" && empresa && <EtapaCertificado empresaId={empresa.id} ocupado={ocupado} executar={executar} onConcluido={() => setEmpresa({ ...empresa, etapas_concluidas: [...empresa.etapas_concluidas, "certificado"] })} />}
         {etapa === "dados_fiscais" && empresa && <EtapaFiscal empresa={empresa} ocupado={ocupado} onSalvar={atualizar} />}
-        {etapa === "cobranca" && <EtapaCobranca precos={precos} ocupado={ocupado} onEscolher={() => atualizar({ concluir: "cobranca" })} />}
         {erro && <p className="erro">{erro}</p>}
         {etapa !== "cnpj" && <button className="botao" style={{ background: "none", color: "var(--texto-suave)" }} onClick={pular} disabled={ocupado}>Fazer depois</button>}
       </div>
@@ -201,19 +199,5 @@ function EtapaFiscal({ empresa, ocupado, onSalvar }: { empresa: EmpresaLinha; oc
       <div className="campo"><label>Próximo número</label><input inputMode="numeric" value={numero} onChange={(e) => setNumero(e.target.value.replace(/\D/g, ""))} /></div>
       <button className="botao botao-principal" disabled={ocupado || !serie || !numero}>Salvar</button>
     </form>
-  );
-}
-
-function EtapaCobranca({ precos, ocupado, onEscolher }: { precos: ConfiguracaoPrecos; ocupado: boolean; onEscolher: () => void }) {
-  return (
-    <div>
-      <p className="suave">{precos.notasGratisNovoCliente > 0 ? `Suas primeiras ${precos.notasGratisNovoCliente} notas são grátis. Depois, escolha:` : "Escolha como pagar:"}</p>
-      <ul>
-        <li>Avulsa: {precos.taxaAvulsa.tipo === "fixa" ? formatarBRL(precos.taxaAvulsa.valorCentavos) : `${precos.taxaAvulsa.percentual}% do valor`} por nota, paga com Pix na hora de emitir.</li>
-        {precos.planos.filter((p) => p.ativo).map((p) => <li key={p.id}>{p.nome}: {formatarBRL(p.precoMensalCentavos)}/mês, até {p.notasIncluidas} notas.</li>)}
-      </ul>
-      <button className="botao botao-principal" disabled={ocupado} onClick={onEscolher}>Começar pagando por nota</button>
-      <p className="suave" style={{ fontSize: ".85rem" }}>A assinatura de planos fica disponível na aba Conta.</p>
-    </div>
   );
 }

@@ -46,7 +46,7 @@ export default async function Conta() {
         ) : (
           <p>Pagando por nota.{perfil.notas_gratis_restantes > 0 ? ` Restam ${perfil.notas_gratis_restantes} notas grátis.` : ""}{perfil.creditos_indicacao > 0 ? ` Você tem ${perfil.creditos_indicacao} notas ganhas por indicação.` : ""}</p>
         )}
-        <p className="suave" style={{ fontSize: ".85rem" }}>Assinatura de planos: disponível quando o gateway de pagamento for conectado.</p>
+        {!assinatura && <Link href="/#precos" className="botao botao-secundario">Ver planos</Link>}
       </div>
       <div className="cartao">
         <h3>Convidar</h3>

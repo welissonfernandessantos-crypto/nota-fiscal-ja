@@ -21,5 +21,7 @@ export async function GET(req: Request) {
     }
     if (user) await supabaseServico().from("perfis").update({ ultimo_acesso: new Date().toISOString() }).eq("id", user.id);
   }
-  return NextResponse.redirect(new URL("/inicio", url.origin));
+  const proximo = url.searchParams.get("proximo");
+  const destino = proximo && proximo.startsWith("/") && !proximo.startsWith("//") ? proximo : "/inicio";
+  return NextResponse.redirect(new URL(destino, url.origin));
 }

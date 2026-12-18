@@ -67,3 +67,9 @@ th { color: var(--texto-suave); font-weight: 600; }
 .barra-progresso > div { height: 100%; background: var(--dourado); }
 .estrelas button { font-size: 1.6rem; background: none; border: 0; cursor: pointer; color: var(--borda); }
 .estrelas button.ativa { color: var(--dourado); }
+
+/* Cards de preço clicáveis: o card inteiro leva à assinatura. */
+.cartao-preco { display: flex; flex-direction: column; color: inherit; text-decoration: none; transition: border-color .15s, box-shadow .15s, transform .15s; }
+.cartao-preco p { flex: 1; }
+.cartao-preco .botao { align-self: flex-start; }
+.cartao-preco:hover, .cartao-preco:focus-visible { border-color: var(--dourado); box-shadow: 0 6px 20px rgba(27, 58, 107, .12); transform: translateY(-2px); }

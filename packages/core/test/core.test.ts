@@ -88,6 +88,6 @@ describe("rascunho da nota", () => {
     expect(calcularNota(300000, 2, true)).toMatchObject({ valorIssCentavos: 6000, valorLiquidoCentavos: 294000 });
   });
   it("progresso do cadastro", () => {
-    expect(progressoCadastro({ etapasConcluidas: ["cnpj", "email_avisos"] })).toBe(29);
+    expect(progressoCadastro({ etapasConcluidas: ["cnpj", "email_avisos"] })).toBe(33); // 2 de 6 etapas
   });
 });

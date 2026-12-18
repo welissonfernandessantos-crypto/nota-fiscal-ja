@@ -27,20 +27,22 @@ export default async function Inicio() {
         </div>
         {p.notasGratisNovoCliente > 0 && <p className="suave">As primeiras {p.notasGratisNovoCliente} notas são por nossa conta.</p>}
       </section>
-      <section className="container">
+      <section className="container" id="precos">
         <h2>Preços</h2>
         <div className="grade">
-          <div className="cartao">
+          <Link href="/entrar" className="cartao cartao-preco">
             <h3>Avulsa</h3>
             <div className="numero">{p.taxaAvulsa.tipo === "fixa" ? formatarBRL(p.taxaAvulsa.valorCentavos) : `${p.taxaAvulsa.percentual}%`}</div>
             <p className="suave">por nota, sem mensalidade</p>
-          </div>
+            <span className="botao botao-secundario">Começar grátis</span>
+          </Link>
           {p.planos.filter((pl) => pl.ativo).map((pl) => (
-            <div className="cartao" key={pl.id}>
+            <Link href={`/assinar/${pl.id}`} className="cartao cartao-preco" key={pl.id}>
               <h3>{pl.nome}</h3>
               <div className="numero">{formatarBRL(pl.precoMensalCentavos)}</div>
               <p className="suave">por mês, até {pl.notasIncluidas} notas{pl.maxCnpjs > 1 ? `, ${pl.maxCnpjs} CNPJs` : ""}. Nota extra: {formatarBRL(pl.excedenteCentavos)}.</p>
-            </div>
+              <span className="botao botao-principal">Assinar</span>
+            </Link>
           ))}
         </div>
       </section>

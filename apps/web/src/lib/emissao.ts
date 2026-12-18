@@ -1,5 +1,6 @@
 import { decidirCobranca, etapasFaltandoParaEmitir, notaCompleta, RascunhoNotaSchema, type Cobranca, type EmpresaCadastro, type Plano } from "@nfj/core";
 import { assinador, type ResultadoEmissao } from "./assinador";
+import { ativarAssinatura } from "./assinaturas";
 import { lerConfiguracao } from "./configuracao";
 import { modoDemo } from "./demo";
 import { gatewayAtual } from "./pagamentos";
@@ -97,7 +98,7 @@ export async function solicitarEmissao(perfil: Perfil, notaId: string): Promise<
   return { etapa: "pagamento", pagamento: { id: pagamento.id, valorCentavos: cobranca.valorCentavos, copiaCola: pix.copiaCola, qrCodeBase64: pix.qrCodeBase64, expiraEm: pix.expiraEm.toISOString() } };
 }
 
-/** Pagamento confirmado pelo gateway (webhook) ou pelo simulador: libera e emite a nota. */
+/** Pagamento confirmado pelo gateway (webhook) ou pelo simulador: libera e emite a nota, ou ativa o plano. */
 export async function confirmarPagamento(pagamentoId: string): Promise<ResultadoEmissao | null> {
   const db = supabaseServico();
   const { data: pg } = await db.from("pagamentos").update({ status: "pago", pago_em: new Date().toISOString() })
@@ -111,6 +112,7 @@ export async function confirmarPagamento(pagamentoId: string): Promise<Resultado
     await db.rpc("recompensar_indicacao", { p_convidado: pg.usuario_id });
     return enviar(pg.nota_id);
   }
+  if (pg.assinatura_id) await ativarAssinatura(pg.assinatura_id);
   return null;
 }
 

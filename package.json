@@ -1,0 +1,12 @@
+{
+  "name": "nota-fiscal-ja",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "test": "pnpm -r --if-present test",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "dev:web": "pnpm --filter @nfj/web dev",
+    "dev:mobile": "pnpm --filter @nfj/mobile start",
+    "dev:signer": "pnpm --filter @nfj/signer dev"
+  }
+}

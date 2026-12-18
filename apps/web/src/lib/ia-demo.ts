@@ -1,4 +1,4 @@
-import { camposFaltantes, cnpjValido, cpfValido, mesclarRascunho, somenteDigitos, type RascunhoNota } from "@nfj/core";
+import { buscarServicos, camposFaltantes, cnpjValido, cpfValido, mesclarRascunho, rotuloServico, servicoPorCodigo, somenteDigitos, type RascunhoNota } from "@nfj/core";
 import type { ContextoEmpresa, ResultadoTurno } from "./ia";
 
 /**
@@ -8,17 +8,6 @@ import type { ContextoEmpresa, ResultadoTurno } from "./ia";
  */
 
 export const CNPJ_EXEMPLO = "11222333000181";
-
-const SERVICOS: { palavras: string[]; codigo: string; rotulo: string }[] = [
-  { palavras: ["consultoria", "assessoria"], codigo: "170101", rotulo: "Consultoria" },
-  { palavras: ["contabil", "contábil", "contabilidade"], codigo: "171901", rotulo: "Contabilidade" },
-  { palavras: ["sistema", "software", "site", "aplicativo", "desenvolvimento", "programação"], codigo: "010101", rotulo: "Desenvolvimento de sistemas" },
-  { palavras: ["suporte", "informática", "manutenção de computador"], codigo: "010701", rotulo: "Suporte em informática" },
-  { palavras: ["design", "arte", "logo", "programação visual"], codigo: "230101", rotulo: "Design gráfico" },
-  { palavras: ["marketing", "propaganda", "publicidade", "anúncio"], codigo: "170601", rotulo: "Marketing e publicidade" },
-  { palavras: ["curso", "aula", "treinamento", "palestra"], codigo: "080201", rotulo: "Treinamento e cursos" },
-  { palavras: ["manutenção", "conserto", "reparo", "instalação"], codigo: "140101", rotulo: "Manutenção e reparo" },
-];
 
 const SAUDACAO = /^(oi|ola|opa|bom dia|boa tarde|boa noite|tudo bem|quero|preciso|emitir|nova nota|nota)\b/;
 
@@ -75,19 +64,14 @@ function lerTomador(texto: string): string | null {
   return nome.split(/\s+/).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 }
 
-function servicoPorTexto(texto: string): (typeof SERVICOS)[number] | null {
-  const t = semAcento(texto);
-  return SERVICOS.find((s) => s.palavras.some((p) => t.includes(semAcento(p)))) ?? null;
-}
 
 function lerDescricao(texto: string): string | null {
   const partes = texto.split(",").map((p) => p.trim()).filter(Boolean);
   for (const p of partes.slice(1)) {
-    const sem = p.replace(/\b(de|do|da)\s+(janeiro|fevereiro|março|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\b/i, "").trim();
+    const sem = p.replace(/^(r\$\s*)?[\d.,]+(\s*(mil|reais))?\s*(de|em)?\s+/i, "").replace(/\b(de|do|da)\s+(janeiro|fevereiro|março|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\b/i, "").trim();
     if (sem && !/^\d/.test(sem) && !/^r\$/i.test(sem)) return sem.charAt(0).toUpperCase() + sem.slice(1);
   }
-  const s = servicoPorTexto(texto);
-  return s ? s.rotulo : null;
+  return null;
 }
 
 export function turnoDemo(p: { mensagem: string; rascunho: RascunhoNota; empresa: ContextoEmpresa; hoje: string }): ResultadoTurno {
@@ -119,11 +103,10 @@ export function turnoDemo(p: { mensagem: string; rascunho: RascunhoNota; empresa
   const competencia = lerCompetencia(msg, p.hoje);
   if (competencia) parcial.competencia = competencia;
 
-  // Código do serviço: número de 6 dígitos, botão de resposta rápida ou palavra-chave.
+  // Código do serviço: só códigos da lista oficial (digitados ou tocados nas opções).
   const codigoDigitado = /\b(\d{2})\.?(\d{2})\.?(\d{2})\b/.exec(msg);
-  const servico = servicoPorTexto(msg);
-  if (pendente === "codigoServico" && codigoDigitado && !doc) parcial.codigoServico = codigoDigitado.slice(1).join("");
-  else if (servico && !parcial.codigoServico) parcial.codigoServico = servico.codigo;
+  const codigoValido = codigoDigitado ? servicoPorCodigo(codigoDigitado.slice(1).join("")) : null;
+  if (pendente === "codigoServico" && codigoValido && !doc) parcial.codigoServico = codigoValido.codigo;
 
   const descricao = pendente === "descricao" ? msg : lerDescricao(msg);
   if (descricao && !p.rascunho.descricao) parcial.descricao = descricao;
@@ -140,10 +123,24 @@ export function turnoDemo(p: { mensagem: string; rascunho: RascunhoNota; empresa
   let respostasRapidas: string[] = faltam[0]?.respostasRapidas ?? [];
   let pergunta = faltam[0]?.pergunta ?? "Pronto! Confira o resumo abaixo e toque em Emitir.";
   if (faltam[0]?.campo === "tomador.documento") respostasRapidas = ["Usar CNPJ de exemplo"];
+  let entendeu = Object.keys(parcial).length > 0;
   if (faltam[0]?.campo === "codigoServico") {
-    pergunta = "Qual tipo de serviço foi? Escolha uma opção ou digite o código de 6 dígitos.";
-    respostasRapidas = SERVICOS.slice(0, 4).map((s) => `${s.rotulo} (${s.codigo})`);
+    // Procura na lista oficial pelo que o cliente acabou de escrever ou pela descrição da nota.
+    const textoBusca = pendente === "codigoServico" && !codigoValido ? msg : rascunho.descricao ?? "";
+    const achados = buscarServicos(textoBusca);
+    if (achados.length) {
+      entendeu = true;
+      pergunta = achados.length === 1
+        ? "Na lista oficial de serviços, o que combina é este. Toque para confirmar ou descreva de outro jeito."
+        : "Na lista oficial de serviços, estes são os que mais combinam. Toque no certo ou descreva de outro jeito.";
+      respostasRapidas = achados.map((s) => rotuloServico(s));
+    } else {
+      pergunta = pendente === "codigoServico"
+        ? "Não achei esse serviço na lista oficial. Descreva com outras palavras (ex.: manicure, consultoria, aula de inglês) ou digite o código de 6 dígitos."
+        : "Que tipo de serviço foi? Descreva com suas palavras (ex.: manicure, consultoria, aula de inglês) que eu procuro o código na lista oficial.";
+      if (pendente === "codigoServico") entendeu = true;
+    }
   }
-  if (Object.keys(parcial).length === 0 && faltam.length) notas.push("Não entendi bem.");
+  if (!entendeu && faltam.length) notas.push("Não entendi bem.");
   return { resposta: [...notas, pergunta].join(" "), respostasRapidas, rascunho, custoMicrodolares: 0 };
 }

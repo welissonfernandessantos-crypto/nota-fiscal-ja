@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
-import { camposFaltantes, formatarBRL, mesclarRascunho, type RascunhoNota } from "@nfj/core";
+import { camposFaltantes, formatarBRL, mesclarRascunho, type RascunhoNota, buscarServicos, rotuloServico, servicoPorCodigo } from "@nfj/core";
 import { lerSegredo } from "./segredos";
 
 /**
@@ -52,18 +52,22 @@ Regras:
 - Procure o tomador na lista de contatos da empresa. Se achar, use o documento e sugira repetir o serviço da última nota.
 - Pergunte só o que estiver em "faltam", começando pelo primeiro item. Uma pergunta por vez.
 - Quando o cliente disser "não sei", explique em linguagem simples e sugira o valor mais provável.
-- Para o código de serviço, sugira o código de tributação nacional mais provável pela descrição e confirme com o cliente.
+- Para o código de serviço, use somente códigos da lista oficial da NFS-e Nacional. Em <estado> vêm os códigos oficiais que combinam com o que o cliente escreveu: ofereça-os em respostasRapidas no formato "descrição (código)" e deixe o cliente escolher. Se nenhum combinar, peça para ele descrever o serviço com outras palavras. Nunca invente código.
 - Nunca calcule impostos nem invente alíquotas: isso é feito pelo sistema.
 - Não dê orientação tributária definitiva; para dúvidas além do básico, sugira falar com o contador.
 - Quando nada faltar, diga que o resumo está pronto para conferir e tocar em Emitir.
 - Preencha nos campos de saída apenas o que mudou nesta mensagem; deixe os outros como null.
 - Responda sempre em português do Brasil, em frases curtas.`;
 
-function blocoEstado(empresa: ContextoEmpresa, rascunho: RascunhoNota, hoje: string): string {
+function blocoEstado(empresa: ContextoEmpresa, rascunho: RascunhoNota, hoje: string, mensagem: string): string {
   const faltam = camposFaltantes(rascunho).map((f) => `- ${f.campo}: ${f.pergunta}`).join("\n") || "- nada, a nota está completa";
   const contatos = empresa.contatos.slice(0, 40).map((c) =>
     `- ${c.nome} (${c.documento})${c.ultimoServico ? `; última nota: "${c.ultimoServico}", código ${c.ultimoCodigo ?? "?"}, ${c.ultimoValorCentavos ? formatarBRL(c.ultimoValorCentavos) : ""}` : ""}`,
   ).join("\n") || "- nenhum contato ainda";
+  const candidatos = rascunho.codigoServico && servicoPorCodigo(rascunho.codigoServico)
+    ? []
+    : buscarServicos(`${mensagem} ${rascunho.descricao ?? ""}`, 6);
+  const codigos = candidatos.map((s) => `- ${rotuloServico(s, 90)}`).join("\n") || "- nenhum encontrado pela descrição";
   return `<estado>
 Hoje: ${hoje}
 Empresa: ${empresa.razaoSocial}${empresa.municipio ? `, ${empresa.municipio}` : ""}; regime: ${empresa.regime ?? "não informado"}; serviço mais comum: ${empresa.codigoServicoPadrao ?? "não informado"}
@@ -72,6 +76,8 @@ ${contatos}
 Rascunho atual: ${JSON.stringify(rascunho)}
 Faltam:
 ${faltam}
+Códigos oficiais que combinam com a mensagem e a descrição:
+${codigos}
 </estado>`;
 }
 
@@ -96,7 +102,7 @@ export async function turnoDeEmissao(p: {
 
   const messages: Anthropic.MessageParam[] = [
     ...p.historico.map((m): Anthropic.MessageParam => ({ role: m.papel === "cliente" ? "user" : "assistant", content: m.texto })),
-    { role: "user", content: `${blocoEstado(p.empresa, p.rascunho, p.hoje)}\n\nMensagem do cliente: ${p.mensagem}` },
+    { role: "user", content: `${blocoEstado(p.empresa, p.rascunho, p.hoje, p.mensagem)}\n\nMensagem do cliente: ${p.mensagem}` },
   ];
 
   const r = await client.messages.parse({
@@ -121,7 +127,8 @@ export async function turnoDeEmissao(p: {
       : undefined,
     valorCentavos: s.valorReais != null ? Math.round(s.valorReais * 100) : undefined,
     descricao: s.descricao ?? undefined,
-    codigoServico: s.codigoServico ?? undefined,
+    // Código só entra se existir na lista oficial; senão o sistema pergunta de novo.
+    codigoServico: s.codigoServico && servicoPorCodigo(s.codigoServico) ? servicoPorCodigo(s.codigoServico)!.codigo : undefined,
     competencia: s.competencia ?? undefined,
     issRetido: s.issRetido ?? undefined,
   });

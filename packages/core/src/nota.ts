@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { cnpjValido, cpfValido, somenteDigitos } from "./documentos";
+import { servicoPorCodigo } from "./servicos";
 
 /**
  * Rascunho de NFS-e montado durante a conversa. A IA só preenche estes campos;
@@ -56,7 +57,7 @@ export function camposFaltantes(r: RascunhoNota): CampoFaltante[] {
   }
   if (!r.valorCentavos || r.valorCentavos <= 0) f.push({ campo: "valorCentavos", pergunta: "Qual o valor do serviço?" });
   if (!r.descricao?.trim()) f.push({ campo: "descricao", pergunta: "Como você descreveria o serviço prestado?" });
-  if (!r.codigoServico || !/^\d{6}$/.test(r.codigoServico)) f.push({ campo: "codigoServico", pergunta: "Qual tipo de serviço foi prestado? Vou sugerir o código certo." });
+  if (!r.codigoServico || !servicoPorCodigo(r.codigoServico)) f.push({ campo: "codigoServico", pergunta: "Qual tipo de serviço foi prestado? Vou sugerir o código certo." });
   if (!r.competencia || !/^\d{4}-\d{2}-\d{2}$/.test(r.competencia)) f.push({ campo: "competencia", pergunta: "O serviço é de qual mês?", respostasRapidas: ["Este mês", "Mês passado"] });
   if (r.issRetido === null) f.push({ campo: "issRetido", pergunta: "O cliente vai reter o ISS?", respostasRapidas: ["Não", "Sim", "Não sei"] });
   return f;

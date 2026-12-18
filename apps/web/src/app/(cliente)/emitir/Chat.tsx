@@ -29,7 +29,10 @@ export function Chat({ empresaId, pagamentoSimulado }: { empresaId: string; paga
   const [erro, setErro] = useState<string | null>(null);
   const fim = useRef<HTMLDivElement>(null);
 
-  useEffect(() => fim.current?.scrollIntoView({ behavior: "smooth" }), [mensagens, resultado]);
+  useEffect(() => {
+    // Em navegadores novos, scrollIntoView devolve uma Promise; o efeito não pode retorná-la.
+    fim.current?.scrollIntoView({ behavior: "smooth" });
+  }, [mensagens, resultado]);
 
   async function enviar(msg: string) {
     if (!msg.trim() || enviando) return;

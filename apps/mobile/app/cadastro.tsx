@@ -12,7 +12,7 @@ interface Empresa { id: string; razao_social: string; regime: string | null; eta
 
 const TITULOS: Record<EtapaCadastro, string> = {
   cnpj: "CNPJ da empresa", regime_aliquotas: "Impostos", email_avisos: "E-mail de avisos", telefone: "Telefone ou WhatsApp",
-  certificado: "Certificado digital A1", dados_fiscais: "Dados fiscais", cobranca: "Como pagar",
+  certificado: "Certificado digital (opcional agora)", dados_fiscais: "Dados fiscais", cobranca: "Como pagar",
 };
 
 /** Cadastro guiado no app: uma etapa por vez, com "Fazer depois" em tudo que não é obrigatório. */
@@ -102,7 +102,8 @@ export default function Cadastro() {
         </>)}
 
         {etapa === "certificado" && empresa && (<>
-          <Text style={e.suave}>Escolha o arquivo .pfx (A1) e digite a senha. Ele fica guardado criptografado e só é aberto para assinar suas notas.</Text>
+          <Text>Não precisa ser agora. O certificado só é pedido na hora de emitir a primeira nota real, porque o governo exige que cada nota enviada por sistema seja assinada com ele.</Text>
+          <Text style={e.suave}>Se quiser enviar já: escolha o arquivo .pfx (A1) e digite a senha. Ele fica guardado criptografado e só é aberto para assinar suas notas.</Text>
           <Text style={e.rotulo}>Senha do certificado</Text>
           <TextInput style={e.entrada} secureTextEntry value={valor} onChangeText={setValor} />
           <Botao titulo="Escolher arquivo e enviar" carregando={ocupado} desativado={!valor} onPress={() => rodar(async () => {

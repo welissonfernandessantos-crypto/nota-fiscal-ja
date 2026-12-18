@@ -9,7 +9,7 @@ const TITULOS: Record<EtapaCadastro, string> = {
   regime_aliquotas: "Impostos",
   email_avisos: "E-mail de avisos",
   telefone: "Telefone ou WhatsApp",
-  certificado: "Certificado digital A1",
+  certificado: "Certificado digital (opcional agora)",
   dados_fiscais: "Dados fiscais",
   cobranca: "Como você quer pagar",
 };
@@ -179,7 +179,8 @@ function EtapaCertificado({ empresaId, ocupado, executar, onConcluido }: { empre
       setTimeout(onConcluido, 1500);
     }); }}>
       {process.env.NEXT_PUBLIC_MODO_DEMO === "1" && <p className="selo selo-alerta" style={{ display: "block", padding: ".6rem", borderRadius: 10 }}>No modo demonstração o certificado não é necessário. Toque em &quot;Fazer depois&quot;.</p>}
-      <p className="suave">O arquivo .pfx (A1) e a senha. Ele é guardado criptografado e só é aberto para assinar suas notas. Você pode apagá-lo quando quiser. Certificado A3 (token ou cartão) não funciona na nuvem.</p>
+      <p>Não precisa ser agora. Você pode entrar e usar o app sem ele; o certificado só é pedido na hora de emitir a primeira nota real, porque o governo exige que cada nota enviada por sistema seja assinada com o certificado da empresa.</p>
+      <p className="suave">Se quiser enviar já: o arquivo .pfx (A1) e a senha. Ele é guardado criptografado e só é aberto para assinar suas notas. Você pode apagá-lo quando quiser. Certificado A3 (token ou cartão) não funciona na nuvem.</p>
       <div className="campo"><label>Arquivo do certificado (.pfx ou .p12)</label><input type="file" accept=".pfx,.p12" onChange={(e) => setArquivo(e.target.files?.[0] ?? null)} /></div>
       <div className="campo"><label>Senha do certificado</label><input type="password" value={senha} onChange={(e) => setSenha(e.target.value)} autoComplete="off" /></div>
       <button className="botao botao-principal" disabled={ocupado || !arquivo || !senha}>{ocupado ? "Validando…" : "Enviar certificado"}</button>

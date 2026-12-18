@@ -44,7 +44,7 @@ export default async function VisaoGeral() {
     pagou: new Set((pagosMes ?? []).map((p) => p.nota_id)).size,
     assinante: (assinaturas ?? []).length,
   };
-  const incompletos = (empresas ?? []).filter((e) => !(e.etapas_concluidas.includes("certificado") && e.etapas_concluidas.includes("regime_aliquotas")) && e.cadastro_atualizado_em < ha24h && !notasPorEmpresa.has(e.id));
+  const incompletos = (empresas ?? []).filter((e) => !e.etapas_concluidas.includes("regime_aliquotas") && e.cadastro_atualizado_em < ha24h && !notasPorEmpresa.has(e.id));
   const ruins = (avaliacoes ?? []).filter((a) => a.estrelas <= 2);
   const media = (avaliacoes ?? []).length ? (avaliacoes ?? []).reduce((s, a) => s + a.estrelas, 0) / (avaliacoes ?? []).length : null;
 

@@ -15,8 +15,11 @@ export const EnderecoSchema = z.object({
 });
 export type Endereco = z.infer<typeof EnderecoSchema>;
 
-/** Etapas do cadastro guiado. Só "cnpj" é obrigatória para entrar; as outras podem ser feitas depois. */
-export const ETAPAS_CADASTRO = ["cnpj", "regime_aliquotas", "email_avisos", "telefone", "certificado", "dados_fiscais", "cobranca"] as const;
+/**
+ * Etapas do cadastro guiado. Só "cnpj" é obrigatória para entrar; as outras podem ser feitas depois.
+ * O certificado fica por último e é opcional no cadastro: só é pedido na hora de emitir uma nota real.
+ */
+export const ETAPAS_CADASTRO = ["cnpj", "regime_aliquotas", "email_avisos", "telefone", "dados_fiscais", "cobranca", "certificado"] as const;
 export type EtapaCadastro = (typeof ETAPAS_CADASTRO)[number];
 
 export interface EmpresaCadastro {

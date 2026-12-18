@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { supabaseDoUsuario } from "./supabase/servidor";
+import { mensagemValidacao } from "./erros-validacao";
 
 export interface Perfil {
   id: string;
@@ -50,7 +51,10 @@ export async function exigirUsuarioApi(papel?: "admin"): Promise<Perfil> {
 
 export function respostaErro(e: unknown): Response {
   if (e instanceof ErroHttp) return Response.json({ erro: e.message }, { status: e.status });
-  if (e && typeof e === "object" && "issues" in e) return Response.json({ erro: "Dados inválidos", detalhes: (e as { issues: unknown }).issues }, { status: 400 });
+  if (e && typeof e === "object" && "issues" in e) {
+    const issues = (e as { issues: Parameters<typeof mensagemValidacao>[0] }).issues;
+    return Response.json({ erro: mensagemValidacao(issues), detalhes: issues }, { status: 400 });
+  }
   console.error(e);
   return Response.json({ erro: "Algo deu errado. Tente de novo em instantes." }, { status: 500 });
 }

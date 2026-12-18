@@ -35,7 +35,7 @@ export function FormConfiguracao({ inicial, primeiroAcesso }: { inicial: Valores
 
   async function salvar() {
     setErro(null); setMsg(null);
-    const limpar = (s: string | null) => (s ? s : undefined);
+    const limpar = (s: string | null) => (s?.trim() ? s.trim() : undefined);
     const corpo = {
       nome_produto: v.nome_produto,
       empresa_razao_social: limpar(v.empresa_razao_social),
@@ -56,7 +56,7 @@ export function FormConfiguracao({ inicial, primeiroAcesso }: { inicial: Valores
     };
     const r = await fetch("/api/admin/configuracao", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
     const j = await r.json();
-    if (!r.ok) return setErro(j.erro + (j.detalhes ? ` (${j.detalhes.map((d: { path: string[] }) => d.path.join(".")).join(", ")})` : ""));
+    if (!r.ok) return setErro(j.erro);
     setMsg("Salvo.");
     if (primeiroAcesso) router.push("/admin");
     else router.refresh();

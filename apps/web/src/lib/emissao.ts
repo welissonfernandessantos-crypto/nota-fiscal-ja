@@ -1,6 +1,7 @@
 import { decidirCobranca, etapasFaltandoParaEmitir, notaCompleta, RascunhoNotaSchema, type Cobranca, type EmpresaCadastro, type Plano } from "@nfj/core";
 import { assinador, type ResultadoEmissao } from "./assinador";
 import { lerConfiguracao } from "./configuracao";
+import { modoDemo } from "./demo";
 import { gatewayAtual } from "./pagamentos";
 import { ErroHttp, type Perfil } from "./sessao";
 import { supabaseServico } from "./supabase/servidor";
@@ -44,7 +45,8 @@ export async function solicitarEmissao(perfil: Perfil, notaId: string): Promise<
   const rascunho = RascunhoNotaSchema.parse(nota.rascunho);
   if (!notaCompleta(rascunho)) throw new ErroHttp(422, "Ainda faltam dados na nota.");
   const { data: cert } = await db.from("certificados_publicos").select("valido_ate").eq("empresa_id", nota.empresa_id).maybeSingle();
-  const faltam = etapasFaltandoParaEmitir(empresaParaCadastro({ ...nota.empresas, certificado_valido_ate: cert?.valido_ate }));
+  const faltam = etapasFaltandoParaEmitir(empresaParaCadastro({ ...nota.empresas, certificado_valido_ate: cert?.valido_ate }))
+    .filter((f) => !(modoDemo() && f === "certificado")); // demonstração não precisa de certificado
   if (faltam.length) return { etapa: "cadastro_incompleto", faltam };
 
   // Reemissão após rejeição: já pago.
@@ -114,6 +116,7 @@ export async function confirmarPagamento(pagamentoId: string): Promise<Resultado
 
 async function enviar(notaId: string): Promise<ResultadoEmissao> {
   const db = supabaseServico();
+  if (modoDemo()) return emitirSimulada(notaId);
   await db.from("notas").update({ status: "na_fila" }).eq("id", notaId);
   try {
     const { json } = await assinador.emitir(notaId);
@@ -121,4 +124,26 @@ async function enviar(notaId: string): Promise<ResultadoEmissao> {
   } catch (e) {
     return { status: "na_fila", motivo: (e as Error).message };
   }
+}
+
+/** Modo demonstração: autoriza a nota sem falar com o governo. A chave começa com "DEMO" e o XML diz que não tem valor fiscal. */
+async function emitirSimulada(notaId: string): Promise<ResultadoEmissao> {
+  const db = supabaseServico();
+  const { data: nota } = await db.from("notas").select("rascunho, empresa_id, numero_dps").eq("id", notaId).single();
+  let numero = nota?.numero_dps as number | null;
+  if (!numero) {
+    const { data: r } = await db.rpc("reservar_numero_dps", { p_empresa: nota!.empresa_id }).single<{ serie: string; numero: number }>();
+    numero = Number(r?.numero ?? 1);
+  }
+  const chave = `DEMO${Date.now()}${String(numero).padStart(9, "0")}`.slice(0, 50);
+  const r = RascunhoNotaSchema.parse(nota!.rascunho);
+  const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const xml = `<?xml version="1.0" encoding="UTF-8"?><NFSeDemonstracao aviso="SEM VALOR FISCAL - modo demonstracao"><chave>${chave}</chave><numero>${numero}</numero>` +
+    `<tomador documento="${r.tomador?.documento ?? ""}">${esc(r.tomador?.nome ?? "")}</tomador><servico codigo="${r.codigoServico}">${esc(r.descricao ?? "")}</servico>` +
+    `<competencia>${r.competencia}</competencia><valor>${((r.valorCentavos ?? 0) / 100).toFixed(2)}</valor></NFSeDemonstracao>`;
+  await db.from("notas").update({ status: "autorizada", chave_acesso: chave, numero_dps: numero, xml_nfse: xml, emitida_em: new Date().toISOString() }).eq("id", notaId);
+  if (r.tomador?.documento) {
+    await db.from("contatos").upsert({ empresa_id: nota!.empresa_id, documento: r.tomador.documento, nome: r.tomador.nome }, { onConflict: "empresa_id,documento" });
+  }
+  return { status: "autorizada", chaveAcesso: chave };
 }

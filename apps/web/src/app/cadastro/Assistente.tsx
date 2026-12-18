@@ -178,6 +178,7 @@ function EtapaCertificado({ empresaId, ocupado, executar, onConcluido }: { empre
       setOk(`Certificado de ${r.titular}, válido até ${new Date(r.validoAte).toLocaleDateString("pt-BR")}.`);
       setTimeout(onConcluido, 1500);
     }); }}>
+      {process.env.NEXT_PUBLIC_MODO_DEMO === "1" && <p className="selo selo-alerta" style={{ display: "block", padding: ".6rem", borderRadius: 10 }}>No modo demonstração o certificado não é necessário. Toque em &quot;Fazer depois&quot;.</p>}
       <p className="suave">O arquivo .pfx (A1) e a senha. Ele é guardado criptografado e só é aberto para assinar suas notas. Você pode apagá-lo quando quiser. Certificado A3 (token ou cartão) não funciona na nuvem.</p>
       <div className="campo"><label>Arquivo do certificado (.pfx ou .p12)</label><input type="file" accept=".pfx,.p12" onChange={(e) => setArquivo(e.target.files?.[0] ?? null)} /></div>
       <div className="campo"><label>Senha do certificado</label><input type="password" value={senha} onChange={(e) => setSenha(e.target.value)} autoComplete="off" /></div>

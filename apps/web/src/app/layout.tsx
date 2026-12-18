@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { AvisoDemo } from "@/components/AvisoDemo";
 
 export const metadata: Metadata = {
   title: "Nota Fiscal Já",
@@ -11,7 +12,7 @@ export const viewport: Viewport = { themeColor: "#1B3A6B", width: "device-width"
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="pt-BR">
-      <body>{children}</body>
+      <body><AvisoDemo />{children}</body>
     </html>
   );
 }

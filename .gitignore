@@ -9,3 +9,7 @@ dist/
 *.p12
 coverage/
 .turbo/
+*.tsbuildinfo
+supabase/.branches/
+supabase/.temp/
+apps/web/AGENTS.md

@@ -19,8 +19,9 @@ export interface DadosCnpj {
 export async function consultarCnpj(valor: string): Promise<DadosCnpj | null> {
   const cnpj = somenteDigitos(valor);
   if (!cnpjValido(cnpj)) return null;
-  const r = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${cnpj}`, { next: { revalidate: 86400 } });
-  if (!r.ok) return null;
+  // Se a base pública estiver fora do ar, o cadastro segue e o cliente preenche o que faltar.
+  const r = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${cnpj}`, { next: { revalidate: 86400 }, signal: AbortSignal.timeout(8000) }).catch(() => null);
+  if (!r?.ok) return null;
   const d = await r.json();
   return {
     cnpj,

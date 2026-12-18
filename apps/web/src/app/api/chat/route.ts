@@ -1,7 +1,10 @@
 import { z } from "zod";
 import { calcularNota, camposFaltantes, RASCUNHO_VAZIO, RascunhoNotaSchema } from "@nfj/core";
 import { lerConfiguracao } from "@/lib/configuracao";
-import { turnoDeEmissao, type MensagemChat } from "@/lib/ia";
+import { modoDemo } from "@/lib/demo";
+import { turnoDeEmissao, type ContextoEmpresa, type MensagemChat } from "@/lib/ia";
+import { turnoDemo } from "@/lib/ia-demo";
+import { lerSegredo } from "@/lib/segredos";
 import { ErroHttp, exigirUsuarioApi, respostaErro } from "@/lib/sessao";
 import { supabaseServico } from "@/lib/supabase/servidor";
 
@@ -51,9 +54,7 @@ export async function POST(req: Request) {
       if (doc && !ultimaPorDoc.has(doc)) ultimaPorDoc.set(doc, { descricao: r.descricao ?? null, codigoServico: r.codigoServico ?? null, valor: n.valor_centavos });
     }
 
-    const turno = await turnoDeEmissao({
-      modelo: config.ia_modelo,
-      historico: conversa.mensagens,
+    const contexto = {
       mensagem,
       rascunho: RascunhoNotaSchema.parse(nota.rascunho),
       hoje: new Date().toISOString().slice(0, 10),
@@ -67,8 +68,13 @@ export async function POST(req: Request) {
           const u = ultimaPorDoc.get(c.documento);
           return { nome: c.nome, documento: c.documento, ultimoServico: u?.descricao, ultimoCodigo: u?.codigoServico, ultimoValorCentavos: u?.valor };
         }),
-      },
-    });
+      } satisfies ContextoEmpresa,
+    };
+    // No modo demonstração sem chave cadastrada, um assistente por regras faz o papel da IA.
+    const usarDemo = modoDemo() && !(await lerSegredo("anthropic_api_key").catch(() => null));
+    const turno = usarDemo
+      ? turnoDemo(contexto)
+      : await turnoDeEmissao({ ...contexto, modelo: config.ia_modelo, historico: conversa.mensagens });
 
     const mensagens: MensagemChat[] = [...conversa.mensagens, { papel: "cliente", texto: mensagem }, { papel: "ia", texto: turno.resposta }];
     await db.from("conversas").update({ mensagens, custo_ia_microdolares: conversa.custo_ia_microdolares + turno.custoMicrodolares, atualizada_em: new Date().toISOString() }).eq("id", conversa.id);

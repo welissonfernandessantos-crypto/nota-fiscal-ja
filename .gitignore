@@ -1,0 +1,15 @@
+node_modules/
+.next/
+dist/
+.expo/
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+coverage/
+.turbo/
+*.tsbuildinfo
+supabase/.branches/
+supabase/.temp/
+apps/web/AGENTS.md

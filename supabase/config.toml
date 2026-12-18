@@ -1,0 +1,32 @@
+# Configuração para rodar o Supabase local (npx supabase start). Só para desenvolvimento.
+project_id = "nota-fiscal-ja"
+
+[api]
+port = 54321
+
+[db]
+port = 54322
+major_version = 17
+
+[studio]
+enabled = false
+
+[local_smtp]
+enabled = false
+
+[storage]
+enabled = false
+
+[edge_runtime]
+enabled = false
+
+[analytics]
+enabled = false
+
+[realtime]
+enabled = false
+
+[auth]
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["http://localhost:3000/auth/callback", "notafiscalja://auth"]
+enable_anonymous_sign_ins = true

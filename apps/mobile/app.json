@@ -1,0 +1,28 @@
+{
+  "expo": {
+    "name": "Nota Fiscal Já",
+    "slug": "nota-fiscal-ja",
+    "scheme": "notafiscalja",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#1B3A6B",
+    "ios": {
+      "bundleIdentifier": "app.notafiscalja",
+      "supportsTablet": false,
+      "usesAppleSignIn": true
+    },
+    "android": {
+      "package": "app.notafiscalja",
+      "adaptiveIcon": { "backgroundColor": "#1B3A6B" }
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      "expo-web-browser",
+      "expo-secure-store",
+      "expo-apple-authentication"
+    ],
+    "experiments": { "typedRoutes": false }
+  }
+}

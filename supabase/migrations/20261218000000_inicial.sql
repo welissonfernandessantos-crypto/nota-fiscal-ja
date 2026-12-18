@@ -49,7 +49,7 @@ create table configuracao_plataforma (
   urls_sistema_nacional jsonb,
   versao_leiaute_dps text not null default '1.01',
   ia_modelo text not null default 'claude-haiku-5-5',
-  ia_limite_mensal_centavos int not null default 0,
+  ia_limite_mensal_usd numeric(10,2) not null default 0, -- 0 = sem limite
   precos jsonb not null,
   textos_convite jsonb not null default '{}'::jsonb,
   termos_uso text,
@@ -195,7 +195,7 @@ create table conversas (
   nota_id uuid references notas (id) on delete set null,
   finalidade text not null default 'emissao', -- emissao | cadastro | ajuda | primeiro_acesso
   mensagens jsonb not null default '[]'::jsonb,
-  custo_ia_microcentavos bigint not null default 0,
+  custo_ia_microdolares bigint not null default 0,
   criada_em timestamptz not null default now(),
   atualizada_em timestamptz not null default now()
 );

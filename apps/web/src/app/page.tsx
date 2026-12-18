@@ -43,7 +43,6 @@ export default async function Inicio() {
             </div>
           ))}
         </div>
-        <p className="suave" style={{ fontSize: ".85rem" }}>É preciso ter certificado digital A1 da empresa. Cidades que ainda não aderiram ao Sistema Nacional NFS-e não são atendidas.</p>
       </section>
     </main>
   );

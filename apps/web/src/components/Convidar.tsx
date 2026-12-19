@@ -16,7 +16,8 @@ export function Convidar() {
     const j = await r.json();
     if (!r.ok) return setErro(j.erro);
     setLink(j.link);
-    if (j.whatsapp) window.open(j.whatsapp, "_blank");
+    // No celular, abrir em nova aba depois de esperar a resposta pode ser bloqueado; abre na mesma aba.
+    if (j.whatsapp && !window.open(j.whatsapp, "_blank")) window.location.href = j.whatsapp;
     if (meio === "email") window.location.href = `mailto:${contato}?subject=${encodeURIComponent("Convite")}&body=${encodeURIComponent(j.texto)}`;
     if (meio === "link") await navigator.clipboard.writeText(j.link).catch(() => {});
   }
@@ -31,7 +32,7 @@ export function Convidar() {
         ))}
       </div>
       <div className="campo"><label>Nome (opcional)</label><input value={nome} onChange={(e) => setNome(e.target.value)} /></div>
-      {meio !== "link" && <div className="campo"><label>{meio === "email" ? "E-mail" : "WhatsApp com DDD"}</label><input value={contato} onChange={(e) => setContato(e.target.value)} type={meio === "email" ? "email" : "tel"} /></div>}
+      {meio !== "link" && <div className="campo"><label>{meio === "email" ? "E-mail" : "WhatsApp com DDD"}</label><input value={contato} onChange={(e) => setContato(e.target.value)} type={meio === "email" ? "email" : "tel"} placeholder={meio === "email" ? "" : "(19) 95152-9853"} /></div>}
       <button className="botao botao-principal" onClick={criar} disabled={meio !== "link" && !contato}>Convidar</button>
       {link && <p className="ok" style={{ wordBreak: "break-all" }}>Link do convite: {link}{meio === "link" ? " (copiado)" : ""}</p>}
       {erro && <p className="erro">{erro}</p>}

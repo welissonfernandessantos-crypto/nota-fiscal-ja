@@ -85,12 +85,12 @@ export function FormConfiguracao({ inicial, primeiroAcesso }: { inicial: Valores
             <option value="pagarme" disabled>Pagar.me (em breve)</option>
           </select>
         </div>
-        <div className="campo"><label>{v.gateway_pagamento === "mercadopago" ? "Access Token do Mercado Pago" : "Chave de API do gateway"} {tem("gateway_api_key") && <span className="selo selo-ok">cadastrada</span>}</label><input type="password" autoComplete="off" value={segredos.gateway_api_key} onChange={(e) => setSegredos({ ...segredos, gateway_api_key: e.target.value })} placeholder={tem("gateway_api_key") ? "deixe em branco para manter" : v.gateway_pagamento === "mercadopago" ? "APP_USR-... (ou TEST-... para testes)" : ""} /></div>
+        <div className="campo"><label>{v.gateway_pagamento === "mercadopago" ? "Access Token do Mercado Pago" : "Chave de API do gateway"} {tem("gateway_api_key") && <span className="selo selo-ok">cadastrada</span>}</label><input type="password" autoComplete="off" value={segredos.gateway_api_key} onChange={(e) => setSegredos({ ...segredos, gateway_api_key: e.target.value })} placeholder={tem("gateway_api_key") ? "deixe em branco para manter" : v.gateway_pagamento === "mercadopago" ? "APP_USR-... (use primeiro o de teste)" : ""} /></div>
         {v.gateway_pagamento === "mercadopago" && (
           <>
             <div className="campo"><label>Assinatura secreta do webhook {tem("gateway_webhook_token") && <span className="selo selo-ok">cadastrada</span>}</label><input type="password" autoComplete="off" value={segredos.gateway_webhook_token} onChange={(e) => setSegredos({ ...segredos, gateway_webhook_token: e.target.value })} placeholder={tem("gateway_webhook_token") ? "deixe em branco para manter" : "copie de Suas integrações > Webhooks"} /></div>
             <p className="suave" style={{ fontSize: ".85rem" }}>
-              No Mercado Pago, em Suas integrações &gt; sua aplicação &gt; Webhooks, cole este endereço e marque só o evento &quot;Pagamentos&quot;:<br />
+              No Mercado Pago, em Suas integrações &gt; sua aplicação &gt; Webhooks, cole este endereço e marque o evento &quot;Order (Mercado Pago)&quot;:<br />
               <code style={{ wordBreak: "break-all" }}>{origem}/api/pagamentos/webhook/mercadopago</code>
             </p>
           </>

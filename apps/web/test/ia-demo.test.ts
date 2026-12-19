@@ -2,6 +2,13 @@ import { describe, expect, it } from "vitest";
 import { RASCUNHO_VAZIO, camposFaltantes, type RascunhoNota } from "@nfj/core";
 import { CNPJ_EXEMPLO, lerCompetencia, lerValor, turnoDemo } from "../src/lib/ia-demo";
 
+const conversaComOpcoes = (frases: string[]) => {
+  let r: RascunhoNota = RASCUNHO_VAZIO;
+  let t = turnoDemo({ mensagem: frases[0], rascunho: r, empresa, hoje });
+  for (const f of frases.slice(1)) t = turnoDemo({ mensagem: f, rascunho: (r = t.rascunho), empresa, hoje });
+  return t;
+};
+
 const empresa = { razaoSocial: "Minha Empresa", municipio: null, regime: "simples", aliquotaIss: 2, codigoServicoPadrao: null, contatos: [] };
 const hoje = "2026-12-18";
 
@@ -21,13 +28,14 @@ describe("assistente do modo demonstração", () => {
     const { r } = conversa(["Nota pra Padaria Bom Pão, 3.000 de consultoria de dezembro"]);
     expect(r.tomador?.nome).toBe("Padaria Bom Pão");
     expect(r.valorCentavos).toBe(300000);
-    expect(r.codigoServico).toBe("170101");
+    expect(r.descricao).toBe("Consultoria");
     expect(r.competencia).toBe("2026-12-01");
   });
   it("conduz a conversa até a nota ficar completa", () => {
     const { r, ultima } = conversa([
       "nota de 3 mil pra Padaria Bom Pão, consultoria de dezembro",
       "Usar CNPJ de exemplo",
+      "Assessoria ou consultoria de qualquer natureza (170101)",
       "Não",
     ]);
     expect(r.tomador?.documento).toBe(CNPJ_EXEMPLO);
@@ -41,7 +49,7 @@ describe("assistente do modo demonstração", () => {
     expect(ultima).toContain("Para quem é a nota");
   });
   it("aceita respostas soltas para o campo pendente", () => {
-    const { r } = conversa(["Maria Souza", "529.982.247-25", "1500", "aulas de violão", "Treinamento e cursos (080201)", "mês passado", "não sei"]);
+    const { r } = conversa(["Maria Souza", "529.982.247-25", "1500", "aulas de violão", "aulas de violão", "Instrução, treinamento (080201)", "mês passado", "não sei"]);
     expect(r).toMatchObject({ valorCentavos: 150000, codigoServico: "080201", competencia: "2026-11-01", issRetido: false });
     expect(r.tomador).toMatchObject({ nome: "Maria Souza", documento: "52998224725" });
     expect(camposFaltantes(r)).toEqual([]);
@@ -51,6 +59,16 @@ describe("assistente do modo demonstração", () => {
     const { r } = conversa(["nota pra padaria bom pão de 3 mil"], contatos);
     expect(r.tomador?.documento).toBe(CNPJ_EXEMPLO);
     expect(r.descricao).toBe("Consultoria em gestão");
+  });
+  it("procura o código na lista oficial pelo que o cliente escreve", () => {
+    const t = conversaComOpcoes(["nota pra Maria Souza", "529.982.247-25", "150", "serviço de esmalteria, manicure"]);
+    expect(t.respostasRapidas.some((o) => o.includes("(060101)"))).toBe(true);
+    const fim = turnoDemo({ mensagem: t.respostasRapidas.find((o) => o.includes("060101"))!, rascunho: t.rascunho, empresa, hoje });
+    expect(fim.rascunho.codigoServico).toBe("060101");
+  });
+  it("não aceita código fora da lista oficial", () => {
+    const t = conversaComOpcoes(["nota pra Maria Souza", "529.982.247-25", "150", "manicure", "999999"]);
+    expect(t.rascunho.codigoServico).toBeNull();
   });
   it("lê valores e meses", () => {
     expect(lerValor("R$ 1.234,56", false)).toBe(123456);

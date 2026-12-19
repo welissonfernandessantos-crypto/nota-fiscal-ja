@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { formatarBRL } from "@nfj/core";
 import { Logo } from "@/components/Logo";
 import { planoPorId } from "@/lib/assinaturas";
@@ -13,7 +13,8 @@ export const dynamic = "force-dynamic";
 export default async function Assinar({ params }: { params: Promise<{ plano: string }> }) {
   const { plano: planoId } = await params;
   const plano = await planoPorId(planoId);
-  if (!plano) notFound();
+  // Plano renomeado, desativado ou link antigo: mostra os planos em vez de "página não encontrada".
+  if (!plano) redirect("/#precos");
   const u = await usuarioAtual();
   if (!u) redirect(`/entrar?proximo=${encodeURIComponent(`/assinar/${planoId}`)}`);
   const cfg = await lerConfiguracao();

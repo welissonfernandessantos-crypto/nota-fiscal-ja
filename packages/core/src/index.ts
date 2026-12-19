@@ -6,3 +6,4 @@ export * from "./empresa";
 export * from "./nota";
 export * from "./servicos";
 export * from "./telefone";
+export * from "./convite";

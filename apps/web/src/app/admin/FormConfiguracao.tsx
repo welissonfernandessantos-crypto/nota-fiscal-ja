@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { TEXTO_CONVITE_PADRAO } from "@nfj/core";
 
 export interface ValoresConfiguracao {
   nome_produto: string;
@@ -123,7 +124,7 @@ export function FormConfiguracao({ inicial, primeiroAcesso }: { inicial: Valores
         <h3>5. Lojas e convites</h3>
         <div className="campo"><label>Link da Google Play</label><input value={v.links_lojas.android ?? ""} onChange={(e) => setV({ ...v, links_lojas: { ...v.links_lojas, android: e.target.value } })} /></div>
         <div className="campo"><label>Link da App Store</label><input value={v.links_lojas.ios ?? ""} onChange={(e) => setV({ ...v, links_lojas: { ...v.links_lojas, ios: e.target.value } })} /></div>
-        <div className="campo"><label>Texto do convite por WhatsApp ({"{link}"} vira o link)</label><textarea rows={2} value={v.textos_convite.whatsapp ?? ""} onChange={(e) => setV({ ...v, textos_convite: { ...v.textos_convite, whatsapp: e.target.value } })} /></div>
+        <div className="campo"><label>Mensagem do convite (WhatsApp e e-mail). Deixe vazio para usar a mensagem padrão. {"{nome}"} vira o nome do convidado e {"{link}"} o link; o link sempre vai junto.</label><textarea rows={3} placeholder={TEXTO_CONVITE_PADRAO} value={v.textos_convite.whatsapp ?? ""} onChange={(e) => setV({ ...v, textos_convite: { ...v.textos_convite, whatsapp: e.target.value } })} /></div>
       </div>
       <div className="cartao">
         <h3>6. Textos legais</h3>

@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 
 export interface ValoresConfiguracao {
@@ -27,9 +27,11 @@ export interface ValoresConfiguracao {
 export function FormConfiguracao({ inicial, primeiroAcesso }: { inicial: ValoresConfiguracao; primeiroAcesso: boolean }) {
   const router = useRouter();
   const [v, setV] = useState(inicial);
-  const [segredos, setSegredos] = useState({ anthropic_api_key: "", gateway_api_key: "" });
+  const [segredos, setSegredos] = useState({ anthropic_api_key: "", gateway_api_key: "", gateway_webhook_token: "" });
   const [msg, setMsg] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const [origem, setOrigem] = useState(process.env.NEXT_PUBLIC_SITE_URL ?? "");
+  useEffect(() => { if (!origem) setOrigem(window.location.origin); }, [origem]);
   const tem = (n: string) => v.segredosCadastrados.some((s) => s.nome === n);
   const campo = (k: keyof ValoresConfiguracao) => ({ value: (v[k] as string) ?? "", onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setV({ ...v, [k]: e.target.value }) });
 
@@ -79,11 +81,20 @@ export function FormConfiguracao({ inicial, primeiroAcesso }: { inicial: Valores
           <select {...campo("gateway_pagamento")}>
             <option value="simulado">Simulado (testes, sem dinheiro real)</option>
             <option value="asaas" disabled>Asaas (em breve)</option>
-            <option value="mercadopago" disabled>Mercado Pago (em breve)</option>
+            <option value="mercadopago">Mercado Pago (Pix e cartão)</option>
             <option value="pagarme" disabled>Pagar.me (em breve)</option>
           </select>
         </div>
-        <div className="campo"><label>Chave de API do gateway {tem("gateway_api_key") && <span className="selo selo-ok">cadastrada</span>}</label><input type="password" autoComplete="off" value={segredos.gateway_api_key} onChange={(e) => setSegredos({ ...segredos, gateway_api_key: e.target.value })} placeholder={tem("gateway_api_key") ? "deixe em branco para manter" : ""} /></div>
+        <div className="campo"><label>{v.gateway_pagamento === "mercadopago" ? "Access Token do Mercado Pago" : "Chave de API do gateway"} {tem("gateway_api_key") && <span className="selo selo-ok">cadastrada</span>}</label><input type="password" autoComplete="off" value={segredos.gateway_api_key} onChange={(e) => setSegredos({ ...segredos, gateway_api_key: e.target.value })} placeholder={tem("gateway_api_key") ? "deixe em branco para manter" : v.gateway_pagamento === "mercadopago" ? "APP_USR-... (ou TEST-... para testes)" : ""} /></div>
+        {v.gateway_pagamento === "mercadopago" && (
+          <>
+            <div className="campo"><label>Assinatura secreta do webhook {tem("gateway_webhook_token") && <span className="selo selo-ok">cadastrada</span>}</label><input type="password" autoComplete="off" value={segredos.gateway_webhook_token} onChange={(e) => setSegredos({ ...segredos, gateway_webhook_token: e.target.value })} placeholder={tem("gateway_webhook_token") ? "deixe em branco para manter" : "copie de Suas integrações > Webhooks"} /></div>
+            <p className="suave" style={{ fontSize: ".85rem" }}>
+              No Mercado Pago, em Suas integrações &gt; sua aplicação &gt; Webhooks, cole este endereço e marque só o evento &quot;Pagamentos&quot;:<br />
+              <code style={{ wordBreak: "break-all" }}>{origem}/api/pagamentos/webhook/mercadopago</code>
+            </p>
+          </>
+        )}
         <div className="campo"><label>Chave Pix de recebimento</label><input {...campo("chave_pix_recebimento")} /></div>
       </div>
       <div className="cartao">

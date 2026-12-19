@@ -2,7 +2,7 @@ import { z } from "zod";
 import { ConfiguracaoPrecosSchema } from "@nfj/core";
 import { lerConfiguracao, registrarAuditoria } from "@/lib/configuracao";
 import { gravarSegredo } from "@/lib/segredos";
-import { exigirUsuarioApi, respostaErro } from "@/lib/sessao";
+import { ErroHttp, exigirUsuarioApi, respostaErro } from "@/lib/sessao";
 import { supabaseServico } from "@/lib/supabase/servidor";
 
 const Entrada = z.object({
@@ -49,6 +49,7 @@ export async function PUT(req: Request) {
     const admin = await exigirUsuarioApi("admin");
     const { segredos, ...campos } = Entrada.parse(await req.json());
     const db = supabaseServico();
+    if (campos.gateway_pagamento === "mercadopago") await conferirMercadoPago(db, segredos?.gateway_api_key);
     if (campos.precos) {
       const anterior = (await lerConfiguracao()).precos;
       await db.from("historico_precos").insert({ alterado_por: admin.id, anterior, novo: campos.precos });
@@ -65,4 +66,15 @@ export async function PUT(req: Request) {
   } catch (e) {
     return respostaErro(e);
   }
+}
+
+/** Não deixa ligar o Mercado Pago sem chave, e confere se a chave nova funciona antes de gravar. */
+async function conferirMercadoPago(db: ReturnType<typeof supabaseServico>, chaveNova: string | undefined) {
+  if (!chaveNova) {
+    const { data } = await db.from("segredos_plataforma").select("nome").eq("nome", "gateway_api_key").maybeSingle();
+    if (!data) throw new ErroHttp(400, "Cadastre o Access Token do Mercado Pago para ativá-lo.");
+    return;
+  }
+  const r = await fetch("https://api.mercadopago.com/users/me", { headers: { Authorization: `Bearer ${chaveNova.trim()}` }, cache: "no-store" }).catch(() => null);
+  if (r && (r.status === 401 || r.status === 403)) throw new ErroHttp(400, "O Mercado Pago não aceitou esse Access Token. Copie de novo em Suas integrações > Credenciais.");
 }

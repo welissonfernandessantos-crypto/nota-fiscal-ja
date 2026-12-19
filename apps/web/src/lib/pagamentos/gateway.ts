@@ -10,14 +10,31 @@ export interface CobrancaPix {
   expiraEm: Date;
 }
 
+export interface Pagador {
+  nome: string;
+  email: string | null;
+  documento: string | null;
+}
+
 export interface EventoPagamento {
+  /** Id do pagamento no gateway (pode ser diferente do Pix original, ex.: pago com cartão). */
   gatewayId: string;
-  status: "pago" | "recusado" | "expirado" | "estornado";
+  /** Nosso id de pagamento, quando o gateway devolve a referência externa. */
+  pagamentoId?: string;
+  /** Valor efetivamente pago, para conferir com o valor cobrado. */
+  valorCentavos?: number;
+  metodo?: "pix" | "cartao" | "boleto";
+  status: "pago" | "recusado" | "expirado" | "estornado" | "pendente";
 }
 
 export interface GatewayPagamento {
   nome: string;
-  criarPix(p: { pagamentoId: string; valorCentavos: number; descricao: string; pagador: { nome: string; email: string | null; documento: string | null } }): Promise<CobrancaPix>;
+  criarPix(p: { pagamentoId: string; valorCentavos: number; descricao: string; pagador: Pagador }): Promise<CobrancaPix>;
+  /**
+   * Página de pagamento com cartão hospedada pelo gateway (o cartão nunca passa pelo nosso servidor).
+   * Devolve o endereço para onde o cliente é levado. Opcional: o simulado não tem.
+   */
+  criarCheckoutCartao?(p: { pagamentoId: string; valorCentavos: number; descricao: string; pagador: Pagador; urlRetorno: string }): Promise<{ url: string }>;
   /** Valida a assinatura do webhook e devolve o evento, ou null se não for confiável. */
   lerWebhook(req: Request): Promise<EventoPagamento | null>;
 }

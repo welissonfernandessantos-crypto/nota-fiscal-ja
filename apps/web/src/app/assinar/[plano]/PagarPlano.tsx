@@ -1,10 +1,11 @@
 "use client";
-import { useState } from "react";
+import { useCallback, useState } from "react";
+import { AguardarPagamento, type SituacaoPagamento } from "@/components/AguardarPagamento";
 import { formatarBRL } from "@nfj/core";
 
 interface Pix { id: string; valorCentavos: number; copiaCola: string; qrCodeBase64: string | null; expiraEm: string }
 
-export function PagarPlano({ planoId, simulado }: { planoId: string; simulado: boolean }) {
+export function PagarPlano({ planoId, simulado, cartao }: { planoId: string; simulado: boolean; cartao: boolean }) {
   const [pix, setPix] = useState<Pix | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -23,6 +24,11 @@ export function PagarPlano({ planoId, simulado }: { planoId: string; simulado: b
       setOcupado(false);
     }
   }
+
+  const pagamentoMudou = useCallback((s: SituacaoPagamento) => {
+    if (s.status === "pago") setPago(true);
+    else { setPix(null); setErro("O pagamento não foi concluído. Tente de novo."); }
+  }, []);
 
   async function simular() {
     if (!pix) return;
@@ -51,6 +57,7 @@ export function PagarPlano({ planoId, simulado }: { planoId: string; simulado: b
         <button className="botao botao-secundario" onClick={() => navigator.clipboard?.writeText(pix.copiaCola)}>Copiar código</button>
         <p className="suave" style={{ fontSize: ".85rem" }}>Assim que o pagamento cair, o plano é ativado sozinho.</p>
         {simulado && <button className="botao botao-principal" style={{ width: "100%" }} onClick={simular} disabled={ocupado}>{ocupado ? "Confirmando…" : "Simular pagamento (teste)"}</button>}
+        {!simulado && <AguardarPagamento pagamentoId={pix.id} cartao={cartao} onMudou={pagamentoMudou} />}
         {erro && <p className="erro">{erro}</p>}
       </div>
     );

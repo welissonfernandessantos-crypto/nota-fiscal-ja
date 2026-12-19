@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { formatarBRL, type Plano } from "@nfj/core";
+import { formatarBRL, type Plano, linkWhatsapp } from "@nfj/core";
 import { lerConfiguracao } from "@/lib/configuracao";
 import { supabaseServico } from "@/lib/supabase/servidor";
 
@@ -77,7 +77,7 @@ export default async function VisaoGeral() {
               <tr key={e.id}>
                 <td><Link href={`/admin/clientes/${e.dono_id}`}>{e.razao_social}</Link></td>
                 <td>{[!e.etapas_concluidas.includes("regime_aliquotas") && "impostos", !e.etapas_concluidas.includes("certificado") && "certificado"].filter(Boolean).join(", ")}</td>
-                <td>{e.telefone && <a href={`https://wa.me/55${e.telefone.replace(/\D/g, "")}`} target="_blank">WhatsApp</a>} {e.email_avisos && <a href={`mailto:${e.email_avisos}`}>E-mail</a>}</td>
+                <td>{e.telefone && linkWhatsapp(e.telefone) && <a href={linkWhatsapp(e.telefone)!} target="_blank">WhatsApp</a>} {e.email_avisos && <a href={`mailto:${e.email_avisos}`}>E-mail</a>}</td>
               </tr>
             ))}
           </tbody></table>

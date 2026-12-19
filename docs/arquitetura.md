@@ -20,7 +20,7 @@
 
 - Validar o XML da DPS contra os XSD oficiais vigentes e emitir a primeira nota real na produção restrita com um certificado A1 de teste.
 - Cancelamento e substituição de nota (evento no Sistema Nacional) e DANFSe em PDF.
-- Adaptador do gateway de pagamento real (Asaas, Mercado Pago ou Pagar.me), assinatura de planos e cartão tokenizado.
+- Renovação automática dos planos (hoje cada mês é cobrado por Pix ou cartão avulso; falta cobrar a renovação e o cartão recorrente do Mercado Pago). Adaptadores Asaas e Pagar.me, se um dia forem necessários.
 - Envio de e-mails (confirmações, alertas, convites) e lembretes automáticos (cadastro parado, certificado vencendo, notas recorrentes).
 - Fila de reenvio automático para notas `na_fila`.
 - Verificação em duas etapas obrigatória para administradores.

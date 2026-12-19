@@ -1,6 +1,7 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { AguardarPagamento, type SituacaoPagamento } from "@/components/AguardarPagamento";
 import { formatarBRL, formatarCnpj, formatarCpf, type CalculoNota, type CampoFaltante, type RascunhoNota } from "@nfj/core";
 
 interface Mensagem { papel: "cliente" | "ia"; texto: string }
@@ -15,7 +16,7 @@ function doc(d: string) {
   return d.length === 14 ? formatarCnpj(d) : d.length === 11 ? formatarCpf(d) : d;
 }
 
-export function Chat({ empresaId, pagamentoSimulado }: { empresaId: string; pagamentoSimulado: boolean }) {
+export function Chat({ empresaId, pagamentoSimulado, pagamentoCartao }: { empresaId: string; pagamentoSimulado: boolean; pagamentoCartao: boolean }) {
   const [mensagens, setMensagens] = useState<Mensagem[]>([{ papel: "ia", texto: "Oi! Para quem é a nota e de quanto foi? Pode escrever do seu jeito, por exemplo: \"nota de 3 mil pra Padaria Bom Pão, consultoria de dezembro\"." }]);
   const [texto, setTexto] = useState("");
   const [enviando, setEnviando] = useState(false);
@@ -75,6 +76,18 @@ export function Chat({ empresaId, pagamentoSimulado }: { empresaId: string; paga
     }
   }
 
+  // Pix real pago: a nota é emitida no servidor; aqui só mostramos o resultado.
+  const pagamentoMudou = useCallback((s: SituacaoPagamento) => {
+    if (s.status === "pago" && s.nota?.status === "autorizada" && s.nota.chaveAcesso) {
+      setResultado({ etapa: "emitida", resultado: { status: "autorizada", chaveAcesso: s.nota.chaveAcesso } });
+    } else if (s.status === "pago") {
+      setResultado({ etapa: "emitida", resultado: { status: "na_fila", motivo: "pago" } });
+    } else {
+      setResultado(null);
+      setErro("O pagamento não foi concluído. Toque em Emitir nota para gerar um novo.");
+    }
+  }, []);
+
   async function simularPagamento(id: string) {
     setEnviando(true);
     const r = await fetch(`/api/pagamentos/${id}/simular`, { method: "POST" });
@@ -128,6 +141,7 @@ export function Chat({ empresaId, pagamentoSimulado }: { empresaId: string; paga
             <div className="campo"><label>Pix copia e cola</label><input readOnly value={resultado.pagamento.copiaCola} onFocus={(e) => e.currentTarget.select()} /></div>
             <button className="botao botao-secundario" onClick={() => navigator.clipboard.writeText(resultado.pagamento.copiaCola)}>Copiar código</button>
             {pagamentoSimulado && <button className="botao botao-escuro" style={{ marginLeft: ".5rem" }} onClick={() => simularPagamento(resultado.pagamento.id)} disabled={enviando}>Simular pagamento (teste)</button>}
+            {!pagamentoSimulado && <AguardarPagamento pagamentoId={resultado.pagamento.id} cartao={pagamentoCartao} onMudou={pagamentoMudou} />}
           </div>
         )}
 
@@ -143,7 +157,9 @@ export function Chat({ empresaId, pagamentoSimulado }: { empresaId: string; paga
           </div>
         )}
         {resultado?.etapa === "emitida" && resultado.resultado.status === "na_fila" && (
-          <div className="cartao"><h3>Nota na fila</h3><p>O Sistema Nacional está fora do ar agora. Sua nota será enviada assim que ele voltar, e você recebe um aviso.</p></div>
+          <div className="cartao">{resultado.resultado.motivo === "pago"
+            ? <><h3 className="ok">Pagamento confirmado ✓</h3><p>Sua nota está sendo enviada. Acompanhe em <Link href="/notas">Minhas notas</Link>; você também recebe um aviso.</p></>
+            : <><h3>Nota na fila</h3><p>O Sistema Nacional está fora do ar agora. Sua nota será enviada assim que ele voltar, e você recebe um aviso.</p></>}</div>
         )}
         <div ref={fim} />
       </div>

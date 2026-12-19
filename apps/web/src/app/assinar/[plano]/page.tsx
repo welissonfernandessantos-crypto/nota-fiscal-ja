@@ -38,7 +38,7 @@ export default async function Assinar({ params }: { params: Promise<{ plano: str
           <Link href="/conta" className="botao botao-secundario">Ver minha conta</Link>
         </div>
       ) : (
-        <PagarPlano planoId={plano.id} simulado={cfg.gateway_pagamento === "simulado" && cfg.ambiente_emissao === "homologacao"} />
+        <PagarPlano planoId={plano.id} simulado={cfg.gateway_pagamento === "simulado" && cfg.ambiente_emissao === "homologacao"} cartao={cfg.gateway_pagamento === "mercadopago"} />
       )}
     </main>
   );

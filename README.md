@@ -51,3 +51,13 @@ Com `NEXT_PUBLIC_MODO_DEMO=1`, dá para testar o fluxo inteiro sem chave da IA, 
 ## Ambiente de testes
 
 Por padrão a emissão usa a **produção restrita** do Sistema Nacional NFS-e (notas sem valor fiscal) e o gateway **simulado** (Pix de mentira com botão "Simular pagamento"). Os dois só mudam no painel, em Configurações.
+
+### Pagamentos reais (Mercado Pago)
+
+1. Crie a conta do Mercado Pago com o CNPJ da empresa dona da plataforma e cadastre uma chave Pix nela.
+2. Em [Suas integrações](https://www.mercadopago.com.br/developers/panel/app), crie uma aplicação ("Pagamentos online", produto "Checkout Pro", tipo de API "API de Orders").
+3. Copie o **Access Token** (primeiro o de **Credenciais de teste**, para o sandbox; depois o de **Credenciais de produção**, para valer. Os dois podem começar com `APP_USR-`).
+4. Em Webhooks da aplicação, cole `https://SEU-SITE/api/pagamentos/webhook/mercadopago`, marque o evento **Order (Mercado Pago)** e copie a **assinatura secreta**.
+5. No painel do app, em Configurações > Recebimento, escolha "Mercado Pago" e cole o Access Token e a assinatura secreta.
+
+Pix aparece na própria tela (QR Code e copia e cola); cartão abre a página segura do Mercado Pago, e o número do cartão nunca passa pelo nosso servidor. A confirmação chega pelo webhook e é sempre conferida direto na API do Mercado Pago antes de liberar a nota ou o plano.

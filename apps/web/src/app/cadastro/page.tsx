@@ -15,7 +15,7 @@ export default async function Cadastro() {
     <>
       <header className="topo"><div className="container"><Link href="/inicio" className="marca"><Logo /> {cfg.nome_produto}</Link></div></header>
       <main className="container" style={{ maxWidth: 640 }}>
-        <Assistente empresaInicial={atual} emailLogin={perfil.email_login} precos={cfg.precos} />
+        <Assistente empresaInicial={atual} emailLogin={perfil.email_login} />
       </main>
     </>
   );

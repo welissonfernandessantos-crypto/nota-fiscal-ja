@@ -12,7 +12,7 @@ interface Empresa { id: string; razao_social: string; regime: string | null; eta
 
 const TITULOS: Record<EtapaCadastro, string> = {
   cnpj: "CNPJ da empresa", regime_aliquotas: "Impostos", email_avisos: "E-mail de avisos", telefone: "Telefone ou WhatsApp",
-  certificado: "Certificado digital (opcional agora)", dados_fiscais: "Dados fiscais", cobranca: "Como pagar",
+  certificado: "Certificado digital (opcional agora)", dados_fiscais: "Dados fiscais",
 };
 
 /** Cadastro guiado no app: uma etapa por vez, com "Fazer depois" em tudo que não é obrigatório. */
@@ -122,11 +122,6 @@ export default function Cadastro() {
           <Text style={e.rotulo}>Inscrição municipal</Text>
           <TextInput style={e.entrada} value={valor} onChangeText={setValor} />
           <Botao titulo="Salvar" carregando={ocupado} onPress={() => patch({ ...(valor ? { inscricao_municipal: valor } : {}), concluir: "dados_fiscais" })} />
-        </>)}
-
-        {etapa === "cobranca" && (<>
-          <Text style={e.suave}>Você começa pagando por nota com Pix, depois das notas grátis. Planos mensais ficam no site.</Text>
-          <Botao titulo="Combinado" carregando={ocupado} onPress={() => patch({ concluir: "cobranca" })} />
         </>)}
 
         {erro && <Text style={e.erro}>{erro}</Text>}

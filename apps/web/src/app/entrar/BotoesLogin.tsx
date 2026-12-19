@@ -2,13 +2,19 @@
 import { useState } from "react";
 import { supabaseNavegador } from "@/lib/supabase/navegador";
 
-export function BotoesLogin() {
+/** Só caminhos internos (evita redirecionar para outro site). */
+function destinoSeguro(v: string | null): string {
+  return v && v.startsWith("/") && !v.startsWith("//") ? v : "/inicio";
+}
+
+export function BotoesLogin({ proximo }: { proximo?: string | null }) {
   const [erro, setErro] = useState<string | null>(null);
+  const destino = destinoSeguro(proximo ?? null);
   async function entrar(provider: "google" | "apple") {
     setErro(null);
     const { error } = await supabaseNavegador().auth.signInWithOAuth({
       provider,
-      options: { redirectTo: `${window.location.origin}/auth/callback` },
+      options: { redirectTo: `${window.location.origin}/auth/callback?proximo=${encodeURIComponent(destino)}` },
     });
     if (error) setErro("Não foi possível abrir o login. Tente de novo.");
   }
@@ -16,7 +22,7 @@ export function BotoesLogin() {
     setErro(null);
     const { error } = await supabaseNavegador().auth.signInAnonymously();
     if (error) return setErro("Entrada de visitante desativada. Ative \"Anonymous sign-ins\" no Supabase.");
-    window.location.href = "/inicio";
+    window.location.href = destino;
   }
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: ".75rem", marginTop: "1.5rem" }}>

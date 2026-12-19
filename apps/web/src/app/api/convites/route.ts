@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { linkWhatsapp, whatsappBrasil } from "@nfj/core";
+import { linkWhatsapp, textoConvite, whatsappBrasil } from "@nfj/core";
+import { urlSite } from "@/lib/pagamentos/url";
 import { lerConfiguracao } from "@/lib/configuracao";
 import { ErroHttp, exigirUsuarioApi, respostaErro } from "@/lib/sessao";
 import { supabaseDoUsuario } from "@/lib/supabase/servidor";
@@ -24,13 +25,16 @@ export async function POST(req: Request) {
     }
     const { data, error } = await (await supabaseDoUsuario()).from("convites").insert({ ...dados, convidado_por: perfil.id }).select("id, codigo").single();
     if (error) throw error;
-    const site = process.env.NEXT_PUBLIC_SITE_URL ?? "";
+    const site = urlSite() || new URL(req.url).origin;
     const link = `${site}/c/${data.codigo}`;
     const cfg = await lerConfiguracao();
-    const texto = (cfg.textos_convite.whatsapp ?? `Estou usando o ${cfg.nome_produto} para emitir nota fiscal conversando. Baixe aqui: {link}`).replace("{link}", link);
+    // Mensagem pronta (WhatsApp e e-mail), sempre com o link do convite.
+    const modelo = dados.meio === "email" ? cfg.textos_convite.email?.trim() || cfg.textos_convite.whatsapp : cfg.textos_convite.whatsapp;
+    const texto = textoConvite({ modelo, produto: cfg.nome_produto, link, nome: dados.nome });
+    const assunto = `Convite para o ${cfg.nome_produto}`;
     const whatsapp = dados.meio === "whatsapp" ? linkWhatsapp(dados.whatsapp!, texto) : null;
     // O envio por e-mail entra quando o administrador cadastrar o provedor de e-mail.
-    return Response.json({ id: data.id, link, texto, whatsapp });
+    return Response.json({ id: data.id, link, texto, assunto, whatsapp });
   } catch (e) {
     return respostaErro(e);
   }

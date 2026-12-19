@@ -18,7 +18,7 @@ export function Convidar() {
     setLink(j.link);
     // No celular, abrir em nova aba depois de esperar a resposta pode ser bloqueado; abre na mesma aba.
     if (j.whatsapp && !window.open(j.whatsapp, "_blank")) window.location.href = j.whatsapp;
-    if (meio === "email") window.location.href = `mailto:${contato}?subject=${encodeURIComponent("Convite")}&body=${encodeURIComponent(j.texto)}`;
+    if (meio === "email") window.location.href = `mailto:${contato}?subject=${encodeURIComponent(j.assunto ?? "Convite")}&body=${encodeURIComponent(j.texto)}`;
     if (meio === "link") await navigator.clipboard.writeText(j.link).catch(() => {});
   }
 

@@ -138,7 +138,10 @@ export const gatewayMercadoPago: GatewayPagamento = {
       processing_mode: "automatic",
       total_amount: reais(valorCentavos),
       external_reference: pagamentoId,
-      payer: pagadorMP(pagador, await emailPagador(pagador.email)),
+      // No sandbox, comprador "APRO" faz o Mercado Pago aprovar o Pix sozinho em instantes.
+      payer: (await tokenDeTeste())
+        ? { email: "test_payer@example.com", first_name: "APRO" }
+        : pagadorMP(pagador, await emailPagador(pagador.email)),
       transactions: { payments: [{ amount: reais(valorCentavos), payment_method: { id: "pix", type: "bank_transfer" }, expiration_time: `PT${PIX_VALIDADE_MIN}M` }] },
     }, `pix-${pagamentoId}`);
     const pm = order.transactions?.payments?.[0]?.payment_method;

@@ -22,6 +22,8 @@ export interface EmpresaLinha {
   proximo_numero_dps: number;
   etapas_concluidas: string[];
   etapas_puladas: string[];
+  /** Autônomo cadastrado só com CPF: usa extrato e balanço, não emite nota. */
+  sem_cnpj: boolean;
 }
 
 /** Empresa em uso. Quem tem mais de um CNPJ troca pela aba Conta (cookie nfj_empresa). */

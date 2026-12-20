@@ -38,3 +38,9 @@ export function formatarCpf(valor: string): string {
   const c = somenteDigitos(valor).padStart(11, "0");
   return c.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, "$1.$2.$3-$4");
 }
+
+/** CNPJ ou CPF formatado conforme a quantidade de dígitos. */
+export function formatarDocumento(valor: string): string {
+  const d = somenteDigitos(valor);
+  return d.length === 14 ? formatarCnpj(d) : d.length === 11 ? formatarCpf(d) : valor;
+}

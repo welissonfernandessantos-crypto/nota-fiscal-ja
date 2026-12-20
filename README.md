@@ -12,7 +12,7 @@ Nenhum dado do dono da plataforma fica no código: a primeira pessoa que entra v
 | `packages/nfse` | Sistema Nacional NFS-e: XML da DPS, abertura do certificado A1, assinatura XMLDSig, cliente da API com TLS mútuo |
 | `services/signer` | Serviço de assinatura isolado. Único processo que consegue abrir os certificados (criptografia em envelope AES-256-GCM) |
 | `apps/web` | Next.js: site público, área do cliente, painel admin e as APIs usadas também pelo app |
-| `apps/mobile` | Expo (React Native): app iOS/Android com login Google/Apple, chat de emissão, notas, relatórios e conta |
+| `apps/mobile` | Expo (React Native): app iOS/Android com login Google/Apple, chat de emissão, notas, extrato bancário, balanço e conta |
 | `supabase/migrations` | Banco Postgres com segurança por linha (RLS), primeiro usuário vira admin |
 
 Mais detalhes em [docs/arquitetura.md](docs/arquitetura.md).
@@ -61,3 +61,11 @@ Por padrão a emissão usa a **produção restrita** do Sistema Nacional NFS-e (
 5. No painel do app, em Configurações > Recebimento, escolha "Mercado Pago" e cole o Access Token e a assinatura secreta.
 
 Pix aparece na própria tela (QR Code e copia e cola); cartão abre a página segura do Mercado Pago, e o número do cartão nunca passa pelo nosso servidor. A confirmação chega pelo webhook e é sempre conferida direto na API do Mercado Pago antes de liberar a nota ou o plano.
+
+## Extrato bancário e balanço
+
+A aba **Extrato** recebe o arquivo exportado pelo banco (OFX, também chamado de "Money", ou CSV), categoriza cada movimentação sozinha e permite lançar entradas e saídas à mão. Enviar o mesmo período de novo não duplica nada. A aba **Balanço** mostra quanto entrou, quanto saiu, quanto sobrou, o gráfico por mês e para onde foi o dinheiro; quem emite nota vê também o faturado em notas e os maiores clientes.
+
+Funciona para quem não emite nota: no cadastro, "Não tenho CNPJ (sou autônomo)" entra só com CPF e nome. Essas contas não emitem nota (a aba Emitir oferece ajuda para abrir o CNPJ) e aparecem no painel admin como oportunidade de abertura de empresa.
+
+Banco: rode `supabase/migrations/20261220000000_extrato_balanco.sql`.

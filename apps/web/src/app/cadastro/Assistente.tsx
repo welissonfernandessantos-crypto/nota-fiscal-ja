@@ -1,11 +1,11 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ETAPAS_CADASTRO, formatarBRL, formatarCnpj, progressoCadastro, type EtapaCadastro } from "@nfj/core";
+import { ETAPAS_CADASTRO, ETAPAS_CADASTRO_SEM_CNPJ, formatarBRL, formatarCnpj, progressoCadastro, type EtapaCadastro } from "@nfj/core";
 import type { EmpresaLinha } from "@/lib/empresas";
 
 const TITULOS: Record<EtapaCadastro, string> = {
-  cnpj: "CNPJ da empresa",
+  cnpj: "Sua empresa",
   regime_aliquotas: "Impostos",
   email_avisos: "E-mail de avisos",
   telefone: "Telefone ou WhatsApp",
@@ -27,9 +27,10 @@ export function Assistente({ empresaInicial, emailLogin }: { empresaInicial: Emp
   const [erro, setErro] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
 
-  const pendentes = ETAPAS_CADASTRO.filter((e) => !empresa?.etapas_concluidas.includes(e) && !empresa?.etapas_puladas.includes(e));
+  const listaEtapas: readonly EtapaCadastro[] = empresa?.sem_cnpj ? ETAPAS_CADASTRO_SEM_CNPJ : ETAPAS_CADASTRO;
+  const pendentes = listaEtapas.filter((e) => !empresa?.etapas_concluidas.includes(e) && !empresa?.etapas_puladas.includes(e));
   const etapa: EtapaCadastro | null = !empresa ? "cnpj" : pendentes[0] ?? null;
-  const progresso = empresa ? progressoCadastro({ etapasConcluidas: empresa.etapas_concluidas as EtapaCadastro[] }) : 0;
+  const progresso = empresa ? progressoCadastro({ etapasConcluidas: empresa.etapas_concluidas as EtapaCadastro[], semCnpj: empresa.sem_cnpj }) : 0;
 
   async function executar(fn: () => Promise<void>) {
     setErro(null);
@@ -45,8 +46,10 @@ export function Assistente({ empresaInicial, emailLogin }: { empresaInicial: Emp
     return (
       <div className="cartao" style={{ marginTop: "2rem", textAlign: "center" }}>
         <h1>Tudo pronto!</h1>
-        <p className="suave">{progresso < 100 ? `Seu cadastro está ${progresso}% completo. O que ficou para depois eu peço na hora de emitir.` : "Cadastro completo."}</p>
-        <button className="botao botao-principal" onClick={() => router.push("/emitir")}>Emitir minha primeira nota</button>
+        <p className="suave">{empresa?.sem_cnpj ? "Envie o extrato da sua conta e veja quanto entrou, quanto saiu e quanto sobrou no mês." : progresso < 100 ? `Seu cadastro está ${progresso}% completo. O que ficou para depois eu peço na hora de emitir.` : "Cadastro completo."}</p>
+        {empresa?.sem_cnpj
+          ? <button className="botao botao-principal" onClick={() => router.push("/extrato")}>Enviar meu extrato bancário</button>
+          : <button className="botao botao-principal" onClick={() => router.push("/emitir")}>Emitir minha primeira nota</button>}
       </div>
     );
   }
@@ -54,11 +57,11 @@ export function Assistente({ empresaInicial, emailLogin }: { empresaInicial: Emp
   return (
     <div style={{ marginTop: "1.5rem" }}>
       <div className="barra-progresso"><div style={{ width: `${progresso}%` }} /></div>
-      <p className="suave" style={{ fontSize: ".85rem" }}>Cadastro {progresso}% · etapa {ETAPAS_CADASTRO.indexOf(etapa) + 1} de {ETAPAS_CADASTRO.length}</p>
+      <p className="suave" style={{ fontSize: ".85rem" }}>Cadastro {progresso}% · etapa {listaEtapas.indexOf(etapa) + 1} de {listaEtapas.length}</p>
       <div className="cartao">
         <h2>{TITULOS[etapa]}</h2>
-        {etapa === "cnpj" && <EtapaCnpj ocupado={ocupado} onEnviar={(cnpj) => executar(async () => {
-          const r = await api<{ empresa: EmpresaLinha; sugestoes: { emailAvisos: string | null } }>("/api/empresas", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ cnpj }) });
+        {etapa === "cnpj" && <EtapaCnpj ocupado={ocupado} onEnviar={(corpo) => executar(async () => {
+          const r = await api<{ empresa: EmpresaLinha; sugestoes: { emailAvisos: string | null } }>("/api/empresas", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
           setEmpresa(r.empresa);
           setSugestaoEmail(r.sugestoes.emailAvisos);
         })} />}
@@ -74,13 +77,28 @@ export function Assistente({ empresaInicial, emailLogin }: { empresaInicial: Emp
   );
 }
 
-function EtapaCnpj({ ocupado, onEnviar }: { ocupado: boolean; onEnviar: (cnpj: string) => void }) {
+function EtapaCnpj({ ocupado, onEnviar }: { ocupado: boolean; onEnviar: (corpo: { cnpj: string } | { cpf: string; nome: string; atividade?: string }) => void }) {
   const [cnpj, setCnpj] = useState("");
+  const [semCnpj, setSemCnpj] = useState(false);
+  const [cpf, setCpf] = useState("");
+  const [nome, setNome] = useState("");
+  const [atividade, setAtividade] = useState("");
+  if (semCnpj) return (
+    <form onSubmit={(e) => { e.preventDefault(); onEnviar({ cpf, nome, atividade: atividade || undefined }); }}>
+      <p className="suave">Sem problema. Com o CPF você já usa o extrato bancário e o balanço para acompanhar quanto entra e quanto sai. Para emitir nota fiscal é preciso ter CNPJ, e a gente pode te ajudar a abrir.</p>
+      <div className="campo"><label htmlFor="cpf">CPF</label><input id="cpf" inputMode="numeric" value={cpf} onChange={(e) => setCpf(e.target.value)} placeholder="000.000.000-00" /></div>
+      <div className="campo"><label htmlFor="nome">Seu nome</label><input id="nome" value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="name" /></div>
+      <div className="campo"><label htmlFor="atividade">O que você faz? (opcional)</label><input id="atividade" value={atividade} onChange={(e) => setAtividade(e.target.value)} placeholder="Ex.: manicure, eletricista, aulas particulares" /></div>
+      <button className="botao botao-principal" disabled={ocupado || cpf.replace(/\D/g, "").length !== 11 || nome.trim().length < 2}>{ocupado ? "Salvando…" : "Continuar"}</button>
+      <p><button type="button" className="botao" style={{ background: "none", color: "var(--azul)", padding: 0 }} onClick={() => setSemCnpj(false)}>Tenho CNPJ</button></p>
+    </form>
+  );
   return (
-    <form onSubmit={(e) => { e.preventDefault(); onEnviar(cnpj); }}>
+    <form onSubmit={(e) => { e.preventDefault(); onEnviar({ cnpj }); }}>
       <p className="suave">Só o número. Eu busco o resto na base pública da Receita para você conferir.</p>
       <div className="campo"><label htmlFor="cnpj">CNPJ</label><input id="cnpj" inputMode="numeric" value={cnpj} onChange={(e) => setCnpj(e.target.value)} placeholder="00.000.000/0000-00" /></div>
       <button className="botao botao-principal" disabled={ocupado || cnpj.replace(/\D/g, "").length !== 14}>{ocupado ? "Buscando…" : "Continuar"}</button>
+      <p><button type="button" className="botao" style={{ background: "none", color: "var(--azul)", padding: 0 }} onClick={() => setSemCnpj(true)}>Não tenho CNPJ (sou autônomo)</button></p>
     </form>
   );
 }

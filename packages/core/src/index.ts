@@ -7,3 +7,4 @@ export * from "./nota";
 export * from "./servicos";
 export * from "./telefone";
 export * from "./convite";
+export * from "./extrato";

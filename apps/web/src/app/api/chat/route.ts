@@ -21,6 +21,7 @@ export async function POST(req: Request) {
     const db = supabaseServico();
     const { data: empresa } = await db.from("empresas").select("*").eq("id", empresaId).eq("dono_id", perfil.id).single();
     if (!empresa) throw new ErroHttp(404, "Empresa não encontrada.");
+    if (empresa.sem_cnpj) throw new ErroHttp(403, "Para emitir nota fiscal é preciso ter CNPJ.");
     const config = await lerConfiguracao();
 
     // Limite mensal de gasto com IA definido pelo administrador.

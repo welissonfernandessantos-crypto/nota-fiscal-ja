@@ -44,9 +44,13 @@ export interface EmpresaCadastro {
   etapasPuladas: EtapaCadastro[];
 }
 
-export function progressoCadastro(e: Pick<EmpresaCadastro, "etapasConcluidas">): number {
-  const feitas = new Set(e.etapasConcluidas.filter((x) => (ETAPAS_CADASTRO as readonly string[]).includes(x))).size;
-  return Math.round((feitas / ETAPAS_CADASTRO.length) * 100);
+/** Etapas que valem para quem entrou só com CPF (não emite nota, então não precisa de impostos nem certificado). */
+export const ETAPAS_CADASTRO_SEM_CNPJ: readonly EtapaCadastro[] = ["cnpj", "email_avisos", "telefone"];
+
+export function progressoCadastro(e: Pick<EmpresaCadastro, "etapasConcluidas"> & { semCnpj?: boolean }): number {
+  const etapas: readonly string[] = e.semCnpj ? ETAPAS_CADASTRO_SEM_CNPJ : ETAPAS_CADASTRO;
+  const feitas = new Set(e.etapasConcluidas.filter((x) => etapas.includes(x))).size;
+  return Math.round((feitas / etapas.length) * 100);
 }
 
 /** Etapas que faltam para conseguir emitir uma NFS-e (a IA pede só estas na hora de emitir). */

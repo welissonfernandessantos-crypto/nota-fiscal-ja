@@ -41,6 +41,7 @@ export async function solicitarEmissao(perfil: Perfil, notaId: string): Promise<
   const db = supabaseServico();
   const { data: nota } = await db.from("notas").select("*, empresas(*)").eq("id", notaId).single();
   if (!nota || nota.empresas.dono_id !== perfil.id) throw new ErroHttp(404, "Nota não encontrada.");
+  if (nota.empresas.sem_cnpj) throw new ErroHttp(403, "Para emitir nota fiscal é preciso ter CNPJ.");
   if (!["rascunho", "rejeitada", "aguardando_pagamento"].includes(nota.status)) throw new ErroHttp(409, "Esta nota já foi enviada.");
 
   const rascunho = RascunhoNotaSchema.parse(nota.rascunho);

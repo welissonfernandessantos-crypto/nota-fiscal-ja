@@ -10,7 +10,8 @@ export default function Abas() {
       <Tabs.Screen name="index" options={{ title: "Início", tabBarIcon: icone("⌂") }} />
       <Tabs.Screen name="emitir" options={{ title: "Emitir", tabBarIcon: icone("✎") }} />
       <Tabs.Screen name="notas" options={{ title: "Notas", tabBarIcon: icone("▤") }} />
-      <Tabs.Screen name="relatorios" options={{ title: "Relatórios", tabBarIcon: icone("▦") }} />
+      <Tabs.Screen name="extrato" options={{ title: "Extrato", tabBarIcon: icone("⇅") }} />
+      <Tabs.Screen name="balanco" options={{ title: "Balanço", tabBarIcon: icone("▦") }} />
       <Tabs.Screen name="conta" options={{ title: "Conta", tabBarIcon: icone("◉") }} />
     </Tabs>
   );

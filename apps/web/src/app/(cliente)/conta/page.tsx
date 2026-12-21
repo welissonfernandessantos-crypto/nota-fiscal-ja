@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { avisoCertificado, formatarCnpj } from "@nfj/core";
+import { avisoCertificado, formatarDocumento } from "@nfj/core";
 import { ApagarCertificado, ExcluirConta, Sair } from "@/components/AcoesConta";
 import { Convidar } from "@/components/Convidar";
 import { empresaAtual } from "@/lib/empresas";
@@ -25,7 +25,7 @@ export default async function Conta() {
       <h1>Conta</h1>
       <div className="cartao">
         <h3>Empresa</h3>
-        <p><strong>{e.razao_social}</strong><br /><span className="suave">{formatarCnpj(e.cnpj)} · {e.regime ? REGIMES[e.regime] : "regime não informado"}{e.aliquota_iss != null ? ` · ISS ${Number(e.aliquota_iss).toFixed(2)}%` : ""}</span></p>
+        <p><strong>{e.razao_social}</strong><br /><span className="suave">{formatarDocumento(e.cnpj)} · {e.regime ? REGIMES[e.regime] : "regime não informado"}{e.aliquota_iss != null ? ` · ISS ${Number(e.aliquota_iss).toFixed(2)}%` : ""}</span></p>
         <p className="suave">Avisos vão para: {e.email_avisos ?? <span className="erro">e-mail de avisos não informado (usando o do login)</span>}</p>
         <Link href="/cadastro" className="botao botao-secundario">Editar cadastro</Link>
         {todas.length > 1 && <p className="suave">Você tem {todas.length} empresas nesta conta.</p>}

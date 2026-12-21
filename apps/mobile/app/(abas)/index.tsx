@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { RefreshControl, ScrollView, Text, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { formatarBRL } from "@nfj/core";
 import { Botao } from "../../src/components/Botao";
@@ -23,6 +23,19 @@ export default function Inicio() {
               <View style={{ height: 8, backgroundColor: cores.borda, borderRadius: 999, marginTop: 8 }}><View style={{ width: `${painel.progressoCadastro}%`, height: 8, backgroundColor: cores.dourado, borderRadius: 999 }} /></View>
             </View>
           )}
+          {painel.caixaMes && (
+            <Pressable style={e.cartao} onPress={() => router.push(painel.caixaMes?.temExtrato ? "/balanco" : "/extrato")} accessibilityRole="button">
+              <Text style={{ fontWeight: "700" }}>Caixa do mês</Text>
+              {painel.caixaMes.temExtrato ? (
+                <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 6 }}>
+                  <View><Text style={e.suave}>Entrou</Text><Text style={{ fontWeight: "700" }}>{formatarBRL(painel.caixaMes.entradas)}</Text></View>
+                  <View><Text style={e.suave}>Saiu</Text><Text style={{ fontWeight: "700" }}>{formatarBRL(painel.caixaMes.saidas)}</Text></View>
+                  <View><Text style={e.suave}>Sobrou</Text><Text style={{ fontWeight: "700", color: painel.caixaMes.resultado < 0 ? cores.erro : cores.ok }}>{formatarBRL(painel.caixaMes.resultado)}</Text></View>
+                </View>
+              ) : <Text style={e.suave}>Envie o extrato do banco e veja quanto entrou, saiu e sobrou. Toque aqui.</Text>}
+            </Pressable>
+          )}
+          {!painel.empresa.sem_cnpj && (<>
           <View style={e.cartao}><Text style={e.suave}>Faturamento do mês</Text><Text style={e.numero}>{formatarBRL(painel.faturamentoMes)}</Text></View>
           <View style={e.cartao}>
             <Text style={e.suave}>Faturamento do ano</Text><Text style={e.numero}>{formatarBRL(painel.faturamentoAno)}</Text>
@@ -34,6 +47,8 @@ export default function Inicio() {
           </View>
           {painel.perfil.notas_gratis_restantes > 0 && <Text style={e.suave}>Você ainda tem {painel.perfil.notas_gratis_restantes} nota(s) grátis.</Text>}
           <Botao titulo="Emitir nota" onPress={() => router.push("/emitir")} />
+          </>)}
+          {painel.empresa.sem_cnpj && <Botao titulo="Enviar extrato" onPress={() => router.push("/extrato")} />}
         </>
       )}
     </ScrollView>

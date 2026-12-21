@@ -20,7 +20,7 @@ export default async function VisaoGeral() {
     db.from("notas").select("status, valor_centavos").gte("criada_em", inicioMes).neq("status", "rascunho"),
     db.from("pagamentos").select("valor_centavos, nota_id, assinatura_id").eq("status", "pago").gte("pago_em", inicioMes),
     db.from("assinaturas").select("plano_snapshot, status, usuario_id").in("status", ["ativa", "tolerancia", "inadimplente"]),
-    db.from("empresas").select("id, dono_id, razao_social, email_avisos, telefone, etapas_concluidas, cadastro_atualizado_em"),
+    db.from("empresas").select("id, dono_id, razao_social, nome_fantasia, email_avisos, telefone, etapas_concluidas, cadastro_atualizado_em, sem_cnpj, criado_em"),
     db.from("certificados_publicos").select("empresa_id, valido_ate").lte("valido_ate", em30),
     db.from("conversas").select("custo_ia_microdolares").gte("atualizada_em", inicioMes),
     db.from("avaliacoes").select("estrelas, texto, criada_em, nota_id").gte("criada_em", new Date(Date.now() - 30 * 86400_000).toISOString()),
@@ -44,7 +44,8 @@ export default async function VisaoGeral() {
     pagou: new Set((pagosMes ?? []).map((p) => p.nota_id)).size,
     assinante: (assinaturas ?? []).length,
   };
-  const incompletos = (empresas ?? []).filter((e) => !e.etapas_concluidas.includes("regime_aliquotas") && e.cadastro_atualizado_em < ha24h && !notasPorEmpresa.has(e.id));
+  const semCnpj = (empresas ?? []).filter((e) => e.sem_cnpj).sort((a, b) => (a.criado_em < b.criado_em ? 1 : -1));
+  const incompletos = (empresas ?? []).filter((e) => !e.sem_cnpj && !e.etapas_concluidas.includes("regime_aliquotas") && e.cadastro_atualizado_em < ha24h && !notasPorEmpresa.has(e.id));
   const ruins = (avaliacoes ?? []).filter((a) => a.estrelas <= 2);
   const media = (avaliacoes ?? []).length ? (avaliacoes ?? []).reduce((s, a) => s + a.estrelas, 0) / (avaliacoes ?? []).length : null;
 
@@ -82,6 +83,21 @@ export default async function VisaoGeral() {
             ))}
           </tbody></table>
         )}
+      </div>
+      <div className="cartao">
+        <h3>Autônomos sem CNPJ: oferecer abertura de empresa ({semCnpj.length})</h3>
+        {semCnpj.length === 0 ? <p className="suave">Nenhum.</p> : (<>
+          <table><thead><tr><th>Nome</th><th>Atividade</th><th>Contato</th></tr></thead><tbody>
+            {semCnpj.slice(0, 10).map((e) => (
+              <tr key={e.id}>
+                <td><Link href={`/admin/clientes/${e.dono_id}`}>{e.razao_social}</Link><div className="suave" style={{ fontSize: ".8rem" }}>desde {new Date(e.criado_em).toLocaleDateString("pt-BR")}</div></td>
+                <td>{e.nome_fantasia ?? "—"}</td>
+                <td>{e.telefone && linkWhatsapp(e.telefone) && <a href={linkWhatsapp(e.telefone, `Olá, ${e.razao_social.split(" ")[0]}! Vi que você usa o ${cfg.nome_produto} para acompanhar seu caixa. Quer ajuda para abrir seu CNPJ e poder emitir nota fiscal?`)!} target="_blank">WhatsApp</a>} {e.email_avisos && <a href={`mailto:${e.email_avisos}`}>E-mail</a>}</td>
+              </tr>
+            ))}
+          </tbody></table>
+          {semCnpj.length > 10 && <p><Link href="/admin/clientes?sem_cnpj=1">Ver todos</Link></p>}
+        </>)}
       </div>
       <div className="cartao">
         <h3>Certificados vencendo em 30 dias ({(certs ?? []).length})</h3>

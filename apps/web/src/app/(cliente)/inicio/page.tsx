@@ -2,6 +2,7 @@ import Link from "next/link";
 import { formatarBRL, percentualDoLimite, progressoCadastro, type EtapaCadastro } from "@nfj/core";
 import { empresaAtual } from "@/lib/empresas";
 import { exigirUsuario } from "@/lib/sessao";
+import { carregarBalanco } from "@/lib/financeiro";
 import { supabaseDoUsuario } from "@/lib/supabase/servidor";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +25,8 @@ export default async function Inicio() {
   const doMes = (notas ?? []).filter((n) => (n.emitida_em ?? "") >= inicioMes);
   const issMes = doMes.filter((n) => n.status === "autorizada").reduce((s, n) => s + Number(n.valor_iss_centavos ?? 0), 0);
   const limite = empresa.regime === "mei" || empresa.regime === "simples" ? percentualDoLimite(empresa.regime, ano) : null;
-  const progresso = progressoCadastro({ etapasConcluidas: empresa.etapas_concluidas as EtapaCadastro[] });
+  const progresso = progressoCadastro({ etapasConcluidas: empresa.etapas_concluidas as EtapaCadastro[], semCnpj: empresa.sem_cnpj });
+  const caixa = await carregarBalanco(empresa.id, 1);
   const { data: modelos } = await sb.from("modelos").select("id, nome, dia_recorrencia").eq("empresa_id", empresa.id).eq("ativo", true).not("dia_recorrencia", "is", null);
 
   return (
@@ -36,7 +38,17 @@ export default async function Inicio() {
           <div className="barra-progresso" style={{ marginTop: ".5rem" }}><div style={{ width: `${progresso}%` }} /></div>
         </Link>
       )}
-      <div className="grade">
+      <Link href={caixa.temExtrato ? "/balanco?meses=1" : "/extrato"} className="cartao" style={{ display: "block", textDecoration: "none", color: "inherit" }}>
+        <div style={{ display: "flex", justifyContent: "space-between" }}><strong>Caixa do mês</strong><span className="suave">{caixa.temExtrato ? "ver balanço ›" : "enviar extrato ›"}</span></div>
+        {caixa.temExtrato ? (
+          <div className="grade" style={{ marginTop: ".5rem" }}>
+            <div><div className="suave">Entrou</div><strong>{formatarBRL(caixa.entradas)}</strong></div>
+            <div><div className="suave">Saiu</div><strong>{formatarBRL(caixa.saidas)}</strong></div>
+            <div><div className="suave">Sobrou</div><strong className={caixa.resultado < 0 ? "erro" : "ok"}>{formatarBRL(caixa.resultado)}</strong></div>
+          </div>
+        ) : <p className="suave" style={{ margin: ".4rem 0 0" }}>Envie o extrato do banco e veja quanto entrou, quanto saiu e quanto sobrou.</p>}
+      </Link>
+      {!empresa.sem_cnpj && <div className="grade">
         <div className="cartao">
           <div className="suave">Faturamento do mês</div>
           <div className="numero">{formatarBRL(mes)}</div>
@@ -63,15 +75,17 @@ export default async function Inicio() {
           <div className="suave">ISS destacado no mês</div>
           <div className="numero">{formatarBRL(issMes)}</div>
         </div>
-      </div>
-      {perfil.notas_gratis_restantes > 0 && <p className="suave">Você ainda tem {perfil.notas_gratis_restantes} nota(s) grátis.</p>}
+      </div>}
+      {!empresa.sem_cnpj && perfil.notas_gratis_restantes > 0 && <p className="suave">Você ainda tem {perfil.notas_gratis_restantes} nota(s) grátis.</p>}
       {(modelos ?? []).length > 0 && (
         <div className="cartao">
           <h3>Notas recorrentes</h3>
           {(modelos ?? []).map((m) => <div key={m.id}>{m.nome} · todo dia {m.dia_recorrencia}</div>)}
         </div>
       )}
-      <Link href="/emitir" className="botao botao-principal" style={{ width: "100%" }}>Emitir nota</Link>
+      {empresa.sem_cnpj
+        ? <Link href="/extrato" className="botao botao-principal" style={{ width: "100%" }}>Enviar extrato</Link>
+        : <Link href="/emitir" className="botao botao-principal" style={{ width: "100%" }}>Emitir nota</Link>}
     </>
   );
 }

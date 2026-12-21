@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View, type ScrollViewInstance } from "react-native";
+import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Text, TextInput, View, type ScrollViewInstance } from "react-native";
 import * as Clipboard from "expo-clipboard";
-import { formatarBRL, type CalculoNota, type CampoFaltante, type RascunhoNota } from "@nfj/core";
+import { formatarBRL, linkWhatsapp, type CalculoNota, type CampoFaltante, type RascunhoNota } from "@nfj/core";
 import { Botao } from "../../src/components/Botao";
 import { api } from "../../src/lib/api";
 import { usePainel } from "../../src/painel";
@@ -53,6 +53,22 @@ export default function Emitir() {
   async function emitir() {
     setOcupado(true); setErro(null);
     try { setResultado(await api<Resultado>(`/api/notas/${notaId}/emitir`, { method: "POST" })); } catch (err) { setErro((err as Error).message); } finally { setOcupado(false); }
+  }
+
+  if (painel?.empresa?.sem_cnpj) {
+    const texto = `Olá! Uso o ${painel.suporte?.produto ?? "app"} e quero ajuda para abrir meu CNPJ e emitir nota fiscal.`;
+    const zap = painel.suporte?.whatsapp ? linkWhatsapp(painel.suporte.whatsapp, texto) : null;
+    const contato = zap ?? (painel.suporte?.email ? `mailto:${painel.suporte.email}?subject=${encodeURIComponent("Quero abrir meu CNPJ")}&body=${encodeURIComponent(texto)}` : null);
+    return (
+      <ScrollView style={e.tela} contentContainerStyle={e.conteudo}>
+        <View style={[e.cartao, { gap: 10 }]}>
+          <Text style={e.subtitulo}>Emitir nota fiscal</Text>
+          <Text>Para emitir nota fiscal é preciso ter CNPJ. Muitos clientes só contratam quem emite nota.</Text>
+          <Text style={e.suave}>A gente pode abrir sua empresa (MEI ou outro tipo) e te ajudar a escolher o melhor formato. Depois é só voltar aqui e emitir.</Text>
+          {contato && <Botao titulo="Quero abrir meu CNPJ" onPress={() => Linking.openURL(contato)} />}
+        </View>
+      </ScrollView>
+    );
   }
 
   return (

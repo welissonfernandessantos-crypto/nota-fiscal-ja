@@ -6,7 +6,8 @@ const ABAS = [
   { href: "/inicio", rotulo: "Início", icone: "⌂" },
   { href: "/emitir", rotulo: "Emitir", icone: "✎" },
   { href: "/notas", rotulo: "Notas", icone: "▤" },
-  { href: "/relatorios", rotulo: "Relatórios", icone: "▦" },
+  { href: "/extrato", rotulo: "Extrato", icone: "⇅" },
+  { href: "/balanco", rotulo: "Balanço", icone: "▦" },
   { href: "/conta", rotulo: "Conta", icone: "◉" },
 ];
 

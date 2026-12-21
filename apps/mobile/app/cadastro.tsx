@@ -2,16 +2,16 @@ import { useEffect, useState } from "react";
 import { ScrollView, Switch, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
 import * as DocumentPicker from "expo-document-picker";
-import { ETAPAS_CADASTRO, type EtapaCadastro } from "@nfj/core";
+import { ETAPAS_CADASTRO, ETAPAS_CADASTRO_SEM_CNPJ, type EtapaCadastro } from "@nfj/core";
 import { Botao } from "../src/components/Botao";
 import { api } from "../src/lib/api";
 import { supabase } from "../src/lib/supabase";
 import { e } from "../src/tema";
 
-interface Empresa { id: string; razao_social: string; regime: string | null; etapas_concluidas: string[]; etapas_puladas: string[]; email_avisos: string | null; endereco: { municipio?: string } | null }
+interface Empresa { id: string; razao_social: string; regime: string | null; etapas_concluidas: string[]; etapas_puladas: string[]; sem_cnpj?: boolean; email_avisos: string | null; endereco: { municipio?: string } | null }
 
 const TITULOS: Record<EtapaCadastro, string> = {
-  cnpj: "CNPJ da empresa", regime_aliquotas: "Impostos", email_avisos: "E-mail de avisos", telefone: "Telefone ou WhatsApp",
+  cnpj: "Sua empresa", regime_aliquotas: "Impostos", email_avisos: "E-mail de avisos", telefone: "Telefone ou WhatsApp",
   certificado: "Certificado digital (opcional agora)", dados_fiscais: "Dados fiscais",
 };
 
@@ -27,13 +27,17 @@ export default function Cadastro() {
   const [explicacao, setExplicacao] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
+  const [semCnpj, setSemCnpj] = useState(false);
+  const [nome, setNome] = useState("");
+  const [atividade, setAtividade] = useState("");
 
   useEffect(() => {
     api<Empresa[]>("/api/empresas").then((l) => setEmpresa(l[0] ?? null)).catch(() => {});
     supabase.auth.getUser().then(({ data }) => setEmailLogin(data.user?.email ?? null));
   }, []);
 
-  const pendentes = ETAPAS_CADASTRO.filter((x) => !empresa?.etapas_concluidas.includes(x) && !empresa?.etapas_puladas.includes(x));
+  const listaEtapas: readonly EtapaCadastro[] = empresa?.sem_cnpj ? ETAPAS_CADASTRO_SEM_CNPJ : ETAPAS_CADASTRO;
+  const pendentes = listaEtapas.filter((x) => !empresa?.etapas_concluidas.includes(x) && !empresa?.etapas_puladas.includes(x));
   const etapa: EtapaCadastro | null = !empresa ? "cnpj" : pendentes[0] ?? null;
   useEffect(() => { setValor(etapa === "email_avisos" ? sugestaoEmail : ""); setExtra(""); setExplicacao(null); }, [etapa, sugestaoEmail]);
 
@@ -47,25 +51,46 @@ export default function Cadastro() {
     return (
       <View style={[e.tela, e.conteudo, { justifyContent: "center" }]}>
         <Text style={e.titulo}>Tudo pronto!</Text>
-        <Text style={e.suave}>O que ficou para depois eu peço na hora de emitir.</Text>
-        <Botao titulo="Emitir minha primeira nota" onPress={() => router.replace("/emitir")} />
+        {empresa?.sem_cnpj ? (<>
+          <Text style={e.suave}>Envie o extrato da sua conta e veja quanto entrou, quanto saiu e quanto sobrou no mês.</Text>
+          <Botao titulo="Enviar meu extrato" onPress={() => router.replace("/extrato")} />
+        </>) : (<>
+          <Text style={e.suave}>O que ficou para depois eu peço na hora de emitir.</Text>
+          <Botao titulo="Emitir minha primeira nota" onPress={() => router.replace("/emitir")} />
+        </>)}
       </View>
     );
   }
 
   return (
     <ScrollView style={e.tela} contentContainerStyle={e.conteudo} keyboardShouldPersistTaps="handled">
-      <Text style={e.suave}>Etapa {ETAPAS_CADASTRO.indexOf(etapa) + 1} de {ETAPAS_CADASTRO.length}</Text>
+      <Text style={e.suave}>Etapa {listaEtapas.indexOf(etapa) + 1} de {listaEtapas.length}</Text>
       <View style={[e.cartao, { gap: 10 }]}>
         <Text style={e.subtitulo}>{TITULOS[etapa]}</Text>
 
-        {etapa === "cnpj" && (<>
+        {etapa === "cnpj" && semCnpj && (<>
+          <Text style={e.suave}>Sem problema. Com o CPF você já usa o extrato e o balanço. Para emitir nota é preciso CNPJ, e a gente pode te ajudar a abrir.</Text>
+          <Text style={e.rotulo}>CPF</Text>
+          <TextInput style={e.entrada} keyboardType="number-pad" value={valor} onChangeText={setValor} placeholder="000.000.000-00" />
+          <Text style={e.rotulo}>Seu nome</Text>
+          <TextInput style={e.entrada} value={nome} onChangeText={setNome} autoComplete="name" />
+          <Text style={e.rotulo}>O que você faz? (opcional)</Text>
+          <TextInput style={e.entrada} value={atividade} onChangeText={setAtividade} placeholder="Ex.: manicure, eletricista" />
+          <Botao titulo="Continuar" carregando={ocupado} desativado={valor.replace(/\D/g, "").length !== 11 || nome.trim().length < 2} onPress={() => rodar(async () => {
+            const r = await api<{ empresa: Empresa }>("/api/empresas", { method: "POST", body: JSON.stringify({ cpf: valor, nome, ...(atividade ? { atividade } : {}) }) });
+            setEmpresa(r.empresa);
+          })} />
+          <Botao titulo="Tenho CNPJ" variante="secundario" onPress={() => { setSemCnpj(false); setValor(""); }} />
+        </>)}
+
+        {etapa === "cnpj" && !semCnpj && (<>
           <Text style={e.suave}>Só o número. Eu busco o resto na base da Receita.</Text>
           <TextInput style={e.entrada} keyboardType="number-pad" value={valor} onChangeText={setValor} placeholder="00.000.000/0000-00" />
           <Botao titulo="Continuar" carregando={ocupado} desativado={valor.replace(/\D/g, "").length !== 14} onPress={() => rodar(async () => {
             const r = await api<{ empresa: Empresa; sugestoes: { emailAvisos: string | null } }>("/api/empresas", { method: "POST", body: JSON.stringify({ cnpj: valor }) });
             setEmpresa(r.empresa); setSugestaoEmail(r.sugestoes.emailAvisos ?? "");
           })} />
+          <Botao titulo="Não tenho CNPJ (sou autônomo)" variante="secundario" onPress={() => { setSemCnpj(true); setValor(""); }} />
         </>)}
 
         {etapa === "regime_aliquotas" && empresa && (<>

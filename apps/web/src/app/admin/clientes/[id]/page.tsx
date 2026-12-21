@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { formatarBRL, formatarCnpj } from "@nfj/core";
+import { formatarBRL, formatarDocumento } from "@nfj/core";
 import { supabaseServico } from "@/lib/supabase/servidor";
 import { AcoesCliente } from "./AcoesCliente";
 
@@ -31,10 +31,15 @@ export default async function FichaCliente({ params }: { params: Promise<{ id: s
         return (
           <div className="cartao" key={e.id}>
             <h3>{e.razao_social}</h3>
-            <p>{formatarCnpj(e.cnpj)} · {e.endereco?.municipio}/{e.endereco?.uf} · CNAE {e.cnae_principal}</p>
+            {e.sem_cnpj ? (<>
+              <p>CPF {formatarDocumento(e.cnpj)}{e.nome_fantasia ? ` · ${e.nome_fantasia}` : ""} <span className="selo selo-alerta">Sem CNPJ · oferecer abertura de empresa</span></p>
+              <p>Avisos: {e.email_avisos ?? "—"} · Tel.: {e.telefone ?? "—"}</p>
+            </>) : (<>
+            <p>{formatarDocumento(e.cnpj)} · {e.endereco?.municipio}/{e.endereco?.uf} · CNAE {e.cnae_principal}</p>
             <p>Regime: {e.regime ?? "—"}{e.anexo_simples ? ` (Anexo ${e.anexo_simples})` : ""} · ISS {e.aliquota_iss ?? "—"}% <span className="selo">{e.aliquota_status ?? "não informada"}</span>{e.aliquota_sugerida != null && Number(e.aliquota_sugerida) !== Number(e.aliquota_iss) ? <span className="selo selo-alerta"> sugerida {e.aliquota_sugerida}%</span> : null}</p>
             <p>Certificado: {c ? `${c.titular}, até ${new Date(c.valido_ate).toLocaleDateString("pt-BR")}` : <span className="erro">não enviado</span>}</p>
             <p>Avisos: {e.email_avisos ?? "—"} · Tel.: {e.telefone ?? "—"} · Cadastro: {e.etapas_concluidas.join(", ")}</p>
+            </>)}
           </div>
         );
       })}
